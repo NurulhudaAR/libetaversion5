@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard Pemantauan LI – Kolej Komuniti Kuala Terengganu</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+  body { font-family: 'Plus+Jakarta+Sans', 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+  .badge-selesai  { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+  .badge-belum    { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+  .badge-proses   { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+  .tab-active     { background-color:#fbbf24; color:#0f172a; font-weight:800; }
+  .tab-inactive   { background-color:rgba(255,255,255,0.1); color:#e2e8f0; }
+  .tab-inactive:hover { background-color:rgba(255,255,255,0.2); }
+  .kpi-card       { transition:box-shadow .15s; }
+  .kpi-card:hover { box-shadow:0 4px 20px rgba(0,0,0,.12); }
+  tr:hover td     { background:#f8fafc; }
+  .search-hl      { background:#fef08a; }
+  #scrollTop      { display:none; position:fixed; bottom:24px; right:24px; z-index:50; }
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:4px; }
+  .notice-urgent  { border-left:4px solid #ef4444; }
+  .notice-penting { border-left:4px solid #f59e0b; }
+  .notice-info    { border-left:4px solid #3b82f6; }
+  @media print { header nav, #adminNoticeForm, #scrollTop, .no-print { display:none!important; } body { background:#fff!important; } }
+  /* ── PIN gate ── */
+  #pinGate { display:none; position:fixed; inset:0; z-index:300; background:rgba(15,23,42,.7); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:1rem; }
+  #pinGate.open { display:flex; }
+  /* ── Edit modal ── */
+  #editModal { display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:1rem; }
+  #editModal.open { display:flex; }
+  #editModal .modal-box { background:#fff; border-radius:1.25rem; width:100%; max-width:640px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .toggle-row label { cursor:pointer; user-select:none; }
+  .toggle-row input[type=checkbox] { accent-color:#16a34a; width:1rem; height:1rem; }
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- ══════════════════════════════════════════════════════════
+     HEADER RASMI KKKT
+     ══════════════════════════════════════════════════════════ -->
+<header class="bg-gradient-to-r from-slate-950 via-blue-950 to-blue-900 text-white shadow-lg border-b-4 border-amber-400">
+  <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <!-- Slot Logo KKKT -->
+      <div class="relative group bg-white p-2 rounded-xl shadow-md flex items-center justify-center w-20 h-20 shrink-0">
+        <img id="kkktLogo"
+             src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Coat_of_arms_of_Malaysia.svg/200px-Coat_of_arms_of_Malaysia.svg.png"
+             alt="Logo KKKT" class="max-h-16 max-w-16 object-contain" onerror="this.style.display='none'" />
+        <label for="logoUpload" title="Tukar Logo Rasmi KKKT"
+               class="absolute inset-0 bg-black/70 text-white text-[10px] font-bold rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition text-center p-1">
+          Muat Naik Logo
+        </label>
+        <input type="file" id="logoUpload" accept="image/*" class="hidden" onchange="changeLogo(event)" />
+      </div>
+      <div>
+        <span class="inline-block bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider mb-1">
+          Sesi 2 2026 / 2027
+        </span>
+        <h1 class="text-lg md:text-2xl font-extrabold tracking-tight leading-snug">
+          DASHBOARD PEMANTAUAN &amp; PEMAKLUMAN LATIHAN INDUSTRI
+        </h1>
+        <p class="text-blue-200 text-xs md:text-sm font-medium">
+          Unit Perhubungan &amp; Latihan Industri (UPLI) • Kolej Komuniti Kuala Terengganu
+        </p>
+      </div>
+    </div>
+    <!-- Navigasi Peranan Pengguna -->
+    <nav class="flex flex-wrap items-center gap-2 bg-slate-900/60 p-1.5 rounded-2xl border border-white/10">
+      <button onclick="switchTab('pelajar')" id="tab-pelajar" class="tab-active text-xs px-3.5 py-2.5 rounded-xl transition">
+        🎓 Semakan Pelajar
+      </button>
+      <button onclick="switchTab('pengurusan')" id="tab-pengurusan" class="tab-inactive text-xs px-3.5 py-2.5 rounded-xl transition">
+        🔒 Pengurusan &amp; Ketua Program
+      </button>
+      <button onclick="switchTab('admin')" id="tab-admin" class="tab-inactive text-xs px-3.5 py-2.5 rounded-xl transition">
+        🔐 Pensyarah / PHLIP / PPIA
+      </button>
+    </nav>
+  </div>
+</header>
+
+<!-- Auto-fetch status banner -->
+<div id="fetchBanner" class="hidden max-w-7xl mx-auto px-4 pt-4">
+  <div id="fetchBannerInner" class="rounded-xl px-4 py-3 text-xs font-semibold flex items-center gap-2"></div>
+</div>
+
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- ══════════════════════════════════════════════════════════
+       PAPAN PEMAKLUMAN (sentiasa dipaparkan)
+       ══════════════════════════════════════════════════════════ -->
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">📢 Papan Pemakluman &amp; Tindakan Latihan Industri</h2>
+        <p class="text-xs text-slate-500">Hebahan rasmi UPLI / PHLIP / PPIA kepada Pengurusan, Ketua Program, Pensyarah Pemantau &amp; Pelajar.</p>
+      </div>
+      <span id="tarikhSemasa" class="text-xs font-semibold bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg"></span>
+    </div>
+
+    <!-- Borang Tambah Hebahan (hanya selepas log masuk admin) -->
+    <div id="adminNoticeForm" class="hidden mt-4 bg-blue-50/70 border border-blue-200 rounded-xl p-4">
+      <h3 class="text-sm font-bold text-blue-950 mb-3">+ Tambah Pemakluman Baharu ke Muka Hadapan</h3>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select id="noticeCategory" class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white">
+          <option value="TINDAKAN SEGERA">🚨 TINDAKAN SEGERA</option>
+          <option value="PENTING">⚠️ PENTING</option>
+          <option value="MAKLUMAN">ℹ️ MAKLUMAN</option>
+        </select>
+        <input type="text" id="noticeTitle" placeholder="Tajuk Hebahan" class="border border-slate-300 rounded-lg px-3 py-2 text-sm md:col-span-2 bg-white" />
+        <input type="date"  id="noticeDate"  class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+        <textarea id="noticeDesc" rows="2" placeholder="Butiran arahan atau makluman penuh…"
+                  class="border border-slate-300 rounded-lg px-3 py-2 text-sm md:col-span-3 bg-white"></textarea>
+        <button onclick="addNotice()" class="bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm rounded-lg px-4 py-2 transition">
+          Siarkan Hebahan
+        </button>
+      </div>
+    </div>
+
+    <!-- Paparan Pemakluman -->
+    <div id="noticesContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4"></div>
+    <p id="noticesEmpty" class="text-center text-slate-400 text-sm py-6">Tiada pemakluman aktif setakat ini.</p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════
+       PAPARAN 1: DASHBOARD PENGURUSAN & KETUA PROGRAM
+       ══════════════════════════════════════════════════════════ -->
+  <div id="view-pengurusan" class="hidden space-y-6">
+
+    <!-- Penapis Unit / Program -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">🏛️ Pemantauan Kemajuan Pengurusan &amp; Ketua Program (KP)</h3>
+        <p class="text-xs text-slate-500">Pilih unit/program untuk melihat prestasi terperinci atau keseluruhan kolej.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="kpUnitFilter" class="text-xs font-bold text-slate-700">Unit / Program:</label>
+        <select id="kpUnitFilter" onchange="renderManagementDashboard()"
+                class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold bg-slate-50 text-blue-950">
+          <option value="">SEMUA UNIT / PROGRAM (KESELURUHAN KKKT)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="kpi-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Jumlah Pelajar LI</p>
+        <p id="kpiTotal" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+        <p id="kpiUnitLabel" class="text-[11px] text-blue-700 font-semibold mt-1">Keseluruhan KKKT</p>
+      </div>
+      <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-yellow-400 border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Kad Lapor Diri</p>
+        <p id="kpiKad"    class="text-3xl font-extrabold text-yellow-600 mt-1">–</p>
+        <p id="kpiKadSub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+      </div>
+      <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-blue-500 border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Pemantauan Pensyarah</p>
+        <p id="kpiPantau" class="text-3xl font-extrabold text-blue-600 mt-1">–</p>
+        <p id="kpiPantauSub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+      </div>
+      <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-green-500 border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Buku Log</p>
+        <p id="kpiBukuLog" class="text-3xl font-extrabold text-green-700 mt-1">–</p>
+        <p id="kpiBukuLogSub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+      </div>
+      <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-purple-500 border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Borang D1 &amp; D2</p>
+        <p id="kpiBorang" class="text-3xl font-extrabold text-purple-700 mt-1">–</p>
+        <p id="kpiBorangSub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+      </div>
+    </section>
+
+    <!-- Chart Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-800 mb-4">📊 Kemajuan Pemantauan Mengikut Unit / Program</h3>
+        <canvas id="chartProgram" height="220"></canvas>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-800 mb-4">🗺️ Taburan Pelajar Mengikut Negeri Penempatan</h3>
+        <canvas id="chartNegeri" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- Kategori Syarikat -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-800 mb-4">🏢 Kategori Syarikat</h3>
+        <canvas id="chartKategori" height="200"></canvas>
+      </div>
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-800 mb-3">📋 Status Pemantauan Terperinci Mengikut Program</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700">
+                <th class="text-left px-3 py-2 rounded-l-lg font-bold">Program</th>
+                <th class="px-3 py-2 font-bold text-center">Pelajar</th>
+                <th class="px-3 py-2 font-bold text-center">Kad Lapor</th>
+                <th class="px-3 py-2 font-bold text-center">Pantau Pensyarah</th>
+                <th class="px-3 py-2 font-bold text-center rounded-r-lg">Buku Log</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProgramSummary"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jadual Pelajar (Baca Sahaja) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800">🧑‍🎓 Senarai Pelajar Latihan Industri Sesi 2 2026/2027</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Paparan status terkini. Kemaskini rekod melalui tab <strong>Pensyarah / PHLIP / PPIA</strong>.</p>
+        </div>
+        <span class="text-[11px] bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg font-semibold select-none">👁 Baca Sahaja</span>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-100">
+        <table class="w-full text-xs">
+          <thead class="bg-slate-800 text-white sticky top-0">
+            <tr>
+              <th class="px-3 py-3 text-left font-bold">Bil</th>
+              <th class="px-3 py-3 text-left font-bold">Nama Pelajar</th>
+              <th class="px-3 py-3 text-left font-bold">No. Daftar</th>
+              <th class="px-3 py-3 text-left font-bold">Program</th>
+              <th class="px-3 py-3 text-left font-bold">Syarikat</th>
+              <th class="px-3 py-3 text-center font-bold">Negeri</th>
+              <th class="px-3 py-3 text-center font-bold">Kategori</th>
+              <th class="px-3 py-3 text-center font-bold">Kad Lapor</th>
+              <th class="px-3 py-3 text-center font-bold">Pantau PP</th>
+              <th class="px-3 py-3 text-center font-bold">Buku Log</th>
+              <th class="px-3 py-3 text-center font-bold">D1</th>
+              <th class="px-3 py-3 text-center font-bold">D2</th>
+            </tr>
+          </thead>
+          <tbody id="mainTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+        <p id="tableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
+      </div>
+      <div id="tablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       PAPARAN 2: SEMAKAN PELAJAR
+       ══════════════════════════════════════════════════════════ -->
+  <div id="view-pelajar" class="space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <h2 class="text-base font-extrabold text-slate-900 mb-1">🎓 Semakan Status Latihan Industri Pelajar</h2>
+      <p class="text-xs text-slate-500 mb-5">Masukkan No. Pendaftaran atau Nama Pelajar untuk menyemak status pemantauan anda.</p>
+      <div class="flex gap-2 max-w-lg">
+        <input type="text" id="pelajarSearch" placeholder="cth: T01SAU25F001 atau MUHAMMAD FARIS…"
+               class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" onkeydown="if(event.key==='Enter')cariPelajar()" />
+        <button onclick="cariPelajar()" class="bg-blue-900 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
+          Cari
+        </button>
+      </div>
+      <div id="pelajarResult" class="mt-6"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       PAPARAN 3: ADMIN / PENSYARAH / PHLIP / PPIA
+       ══════════════════════════════════════════════════════════ -->
+  <div id="view-admin" class="hidden space-y-6">
+    <!-- Log Masuk -->
+    <div id="adminLoginPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-md mx-auto">
+      <h2 class="text-base font-extrabold text-slate-900 mb-1">🔐 Log Masuk Pensyarah / PHLIP / PPIA</h2>
+      <p class="text-xs text-slate-500 mb-5">Akses untuk kemaskini rekod pemantauan &amp; muat naik data Excel.</p>
+      <div class="space-y-3">
+        <input type="text" id="adminUser" placeholder="Nama Pengguna" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" />
+        <input type="password" id="adminPass" placeholder="Kata Laluan" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50"
+               onkeydown="if(event.key==='Enter')adminLogin()" />
+        <button onclick="adminLogin()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
+          Log Masuk
+        </button>
+        <p id="loginError" class="text-red-600 text-xs text-center hidden">Nama pengguna atau kata laluan tidak tepat.</p>
+        <p class="text-[11px] text-slate-400 text-center">Kata laluan lalai: <strong>admin123</strong> (tukar selepas log masuk)</p>
+      </div>
+    </div>
+
+    <!-- Panel Admin (selepas log masuk) -->
+    <div id="adminPanel" class="hidden space-y-6">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-extrabold text-emerald-900">✅ Log masuk berjaya sebagai <span id="adminNameDisplay"></span></p>
+          <p class="text-xs text-emerald-700">Anda boleh kemaskini rekod pemantauan &amp; muat naik data Excel.</p>
+        </div>
+        <button onclick="adminLogout()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+          Log Keluar
+        </button>
+      </div>
+
+      <!-- Muat Naik Excel -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-1">📂 Muat Naik Data Excel KKKT</h3>
+        <p class="text-xs text-slate-500 mb-4">
+          Muat naik fail: <strong>PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027.xlsx</strong><br/>
+          Sheet MASTER mestilah mengandungi: Bil, Sesi, Nama Pelajar, No. Pendaftaran, Program, Nama Syarikat, dll.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <label class="cursor-pointer bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition">
+            📎 Pilih Fail Excel
+            <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" onchange="loadExcelFile(event)" />
+          </label>
+          <span id="excelFileName" class="text-xs text-slate-600 italic">Tiada fail dipilih</span>
+        </div>
+        <div id="excelLoadStatus" class="mt-3 text-sm font-semibold"></div>
+      </div>
+
+      <!-- Jadual Kemaskini Penuh (PHLIP/PPIA) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">✏️ Kemaskini Status Pemantauan Pelajar</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Klik butang <strong>✏️ Edit</strong> pada mana-mana pelajar untuk kemaskini status pemantauan.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input type="text" id="adminTableSearch" oninput="filterAdminTable()" placeholder="Cari nama / no. daftar…"
+                   class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-52 bg-slate-50" />
+            <select id="adminTableProgram" onchange="filterAdminTable()"
+                    class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
+              <option value="">Semua Program</option>
+            </select>
+            <select id="adminTableStatus" onchange="filterAdminTable()"
+                    class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
+              <option value="">Semua Status</option>
+              <option value="belum">❌ Belum</option>
+              <option value="proses">⏳ Dalam Proses</option>
+              <option value="selesai">✅ Selesai</option>
+            </select>
+            <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">⬇ Eksport</button>
+            <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">🖨 Cetak</button>
+          </div>
+        </div>
+
+        <!-- Cara Kemaskini Data untuk Semua Orang -->
+        <div class="mb-4 bg-amber-50 border border-amber-300 rounded-xl p-4 flex gap-3">
+          <div class="text-amber-500 text-xl leading-none shrink-0 mt-0.5">💡</div>
+          <div class="w-full">
+            <p class="text-xs font-extrabold text-amber-900 mb-1">Cara Kemaskini Data untuk Semua Pengguna</p>
+            <p class="text-xs text-amber-800 leading-relaxed">
+              Untuk mengemaskini paparan bagi <strong>semua pengguna</strong>, pentadbir (UPLI) perlu:
+            </p>
+            <ol class="mt-1.5 space-y-1 text-xs text-amber-800 list-decimal list-inside">
+              <li>Kemaskini status pelajar seperti biasa melalui butang <strong>✏️ Edit</strong>.</li>
+              <li>Klik butang <strong>⬇ Eksport</strong> — fail <code class="bg-amber-100 px-1 rounded font-mono">PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027.xlsx</code> akan dimuat turun.</li>
+              <li>Muat naik (gantikan) fail tersebut ke repositori GitHub: <code class="bg-amber-100 px-1 rounded font-mono break-all">hafiyhasha-rgb/libetav</code> — gunakan nama fail yang <strong>sama persis</strong>.</li>
+            </ol>
+            <p class="text-[11px] text-amber-700 mt-2">⚠️ Setelah <code>DATA_URL</code> ditetapkan, dashboard akan <strong>auto-muat data terkini dari GitHub</strong> setiap kali pengguna membuka halaman ini — tanpa perlu muat naik secara manual.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-100">
+          <table class="w-full text-xs">
+            <thead class="bg-blue-900 text-white sticky top-0">
+              <tr>
+                <th class="px-3 py-3 text-left font-bold">Bil</th>
+                <th class="px-3 py-3 text-left font-bold">Nama Pelajar</th>
+                <th class="px-3 py-3 text-left font-bold">No. Daftar</th>
+                <th class="px-3 py-3 text-left font-bold">Program</th>
+                <th class="px-3 py-3 text-left font-bold">Syarikat</th>
+                <th class="px-3 py-3 text-center font-bold">Kad Lapor</th>
+                <th class="px-3 py-3 text-center font-bold">Pantau PP</th>
+                <th class="px-3 py-3 text-center font-bold">Buku Log</th>
+                <th class="px-3 py-3 text-center font-bold">D1</th>
+                <th class="px-3 py-3 text-center font-bold">D2</th>
+                <th class="px-3 py-3 text-center font-bold">Kemaskini</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+          <p id="adminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
+        </div>
+        <div id="adminTablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
+      </div>
+
+      <!-- Cari Pantas (quick search, still useful for direct lookup) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-3">🔍 Carian Pantas Pelajar</h3>
+        <div class="flex gap-2 mb-4 max-w-lg">
+          <input type="text" id="adminCariPelajar" placeholder="Cari nama / no. pendaftaran pelajar…"
+                 class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" onkeydown="if(event.key==='Enter')adminCari()" />
+          <button onclick="adminCari()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Cari</button>
+        </div>
+        <div id="adminEditPanel" class=""></div>
+      </div>
+
+      <!-- Tukar Kata Laluan -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 max-w-md">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-3">🔑 Tukar Kata Laluan Admin</h3>
+        <div class="space-y-3">
+          <input type="password" id="newPass1" placeholder="Kata laluan baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
+          <input type="password" id="newPass2" placeholder="Ulang kata laluan baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
+          <button onclick="tukarPassword()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2 rounded-xl text-sm transition">Simpan Kata Laluan Baharu</button>
+          <p id="passMsg" class="text-xs"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ PIN GATE ══ -->
+<div id="pinGate" role="dialog" aria-modal="true">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
+    <div class="w-14 h-14 bg-blue-900 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">🔒</div>
+    <h2 class="text-base font-extrabold text-slate-900 mb-1">Akses Terhad</h2>
+    <p class="text-xs text-slate-500 mb-5">Tab <strong id="pinGateTabLabel"></strong> memerlukan PIN. Sila masukkan PIN yang diberikan oleh UPLI.</p>
+    <input type="password" id="pinInput" maxlength="20"
+           placeholder="Masukkan PIN…"
+           class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-center tracking-widest bg-slate-50 mb-3"
+           onkeydown="if(event.key==='Enter')submitPin()" />
+    <p id="pinError" class="text-red-600 text-xs mb-3 hidden">❌ PIN tidak tepat. Cuba semula.</p>
+    <div class="flex gap-2">
+      <button onclick="closePinGate()" class="flex-1 border border-slate-300 text-slate-700 font-bold text-sm py-2.5 rounded-xl hover:bg-slate-50 transition">Batal</button>
+      <button onclick="submitPin()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm py-2.5 rounded-xl transition">Masuk</button>
+    </div>
+    <p class="text-[11px] text-slate-400 mt-4">PIN lalai: <strong>KP2027</strong> — tukar dalam panel Admin</p>
+  </div>
+</div>
+
+<!-- ══ MODAL KEMASKINI PEMANTAUAN ══ -->
+<div id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <!-- Header -->
+    <div class="flex items-start justify-between px-5 pt-5 pb-4 border-b border-slate-100">
+      <div>
+        <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">✏️ Kemaskini Status Pemantauan</h2>
+        <p id="modalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <button onclick="closeEditModal()" class="text-slate-400 hover:text-red-600 text-xl leading-none font-bold transition ml-4">✕</button>
+    </div>
+    <!-- Body -->
+    <div class="px-5 py-4 space-y-3" id="modalFields"></div>
+    <!-- Footer -->
+    <div class="px-5 pb-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+      <span id="modalSaveMsg" class="text-xs text-emerald-700 font-semibold hidden">✅ Disimpan!</span>
+      <div class="flex gap-2 ml-auto">
+        <button onclick="closeEditModal()" class="border border-slate-300 text-slate-700 font-bold text-sm px-4 py-2 rounded-xl hover:bg-slate-50 transition">Batal</button>
+        <button onclick="saveModalEdit()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-2 rounded-xl transition">💾 Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scroll to top -->
+<button id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})"
+        class="bg-blue-900 text-white w-10 h-10 rounded-full shadow-lg flex items-center justify-center text-sm hover:bg-blue-800 transition">↑</button>
+
+<footer class="text-center text-xs text-slate-400 py-4 border-t border-slate-200 mt-6 no-print">
+  Dashboard Pemantauan LI – Kolej Komuniti Kuala Terengganu &bull; Sesi 2 2026/2027 &bull; UPLI
+</footer>
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+     ══════════════════════════════════════════════════════════ -->
+<script>
+/* ═══════════════════════════════════════════════
+   KONFIGURASI – URL DATA (GitHub Raw)
+   Tukar URL di bawah kepada pautan raw GitHub
+   fail data_li.xlsx dalam repositori projek ini.
+   ═══════════════════════════════════════════════ */
+const DATA_URL = 'https://raw.githubusercontent.com/hafiyhasha-rgb/libetav/main/PENETAPAN%20LATIHAN%20INDUSTRI%20PELAJAR%20SESI%202%202026_2027.xlsx';
+
+/* ═══════════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════════ */
+let allStudents   = [];   // array of student objects from MASTER
+let monitoringMap = {};   // { regNo: { kad, pantau1, pantau2, pantauPP, pemantauNama, pantau4, bukuLog, d1, d2 } }
+let notices       = [];
+let isAdmin       = false;
+let adminPassword = localStorage.getItem('kkkt_admin_pass') || 'admin123';
+let chartProgram, chartNegeri, chartKategori;
+let currentPage = 1;
+const PAGE_SIZE = 50;
+let filteredRows = [];
+
+/* ═══════════════════════════════════════════════
+   PROGRAM CODE → FULL NAME MAP
+   ═══════════════════════════════════════════════ */
+// Sheet name → program full name & campus (for display only, unused in parser)
+const PROGRAM_NAMES = {
+  'SAU'  : 'Sijil Teknologi Automotif',
+  'SKE'  : 'Sijil Teknologi Elektrik',
+  'STP'  : 'Sijil Teknologi Penyejukan & Penyamanan Udara',
+  'STS'  : 'Sijil Teknologi Senibina',
+  'SFP'  : 'Sijil Fesyen & Pakaian',
+  'SKEcS': 'Sijil Teknologi Elektrik (Caw. Setiu)'
+};
+
+// Extract program sheet code from reg no prefix mapping
+// T01=KKKT Utama, T41=Caw. Hulu Terengganu, T31=Caw. ?, T51=Caw. Setiu
+const PREFIX_CAMPUS = {
+  'T01': 'KKKT Utama',
+  'T41': 'KKKT Caw. Hulu Terengganu',
+  'T31': 'KKKT Caw. Setiu',
+  'T51': 'KKKT Caw. Setiu'
+};
+function getProgramCode(regNo) {
+  // Try to match sheet-specific codes embedded in reg no
+  const m = /T\d{2}([A-Za-z]+)\d/i.exec(regNo || '');
+  return m ? m[1].toUpperCase() : 'LAIN';
+}
+function getProgramName(regNo) {
+  const code = getProgramCode(regNo);
+  return PROGRAM_NAMES[code] || regNo;
+}
+function getCampus(regNo) {
+  const m = /^(T\d{2})/i.exec(regNo || '');
+  return m ? (PREFIX_CAMPUS[m[1].toUpperCase()] || m[1]) : '';
+}
+
+/* ═══════════════════════════════════════════════
+   BOOT
+   ═══════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  setDateDisplay();
+  loadSavedNotices();
+  renderNotices();
+  fetchDataFromGitHub();          // cuba muat dari GitHub dahulu
+  window.addEventListener('scroll', () => {
+    document.getElementById('scrollTop').style.display = window.scrollY > 400 ? 'flex' : 'none';
+  });
+});
+
+/* ═══════════════════════════════════════════════
+   AUTO-FETCH DATA DARI GITHUB
+   ═══════════════════════════════════════════════ */
+function showFetchBanner(type, msg) {
+  // type: 'loading' | 'ok' | 'warn' | 'error'
+  const banner = document.getElementById('fetchBanner');
+  const inner  = document.getElementById('fetchBannerInner');
+  const styles = {
+    loading: 'bg-blue-50 border border-blue-200 text-blue-800',
+    ok     : 'bg-emerald-50 border border-emerald-200 text-emerald-800',
+    warn   : 'bg-amber-50 border border-amber-300 text-amber-800',
+    error  : 'bg-red-50 border border-red-200 text-red-800'
+  };
+  inner.className = `rounded-xl px-4 py-3 text-xs font-semibold flex items-center gap-2 ${styles[type]}`;
+  inner.innerHTML = msg;
+  banner.classList.remove('hidden');
+  if (type === 'ok') setTimeout(() => banner.classList.add('hidden'), 5000);
+}
+
+async function fetchDataFromGitHub() {
+  // Jika DATA_URL adalah lalai (fail tempatan), gunakan localStorage sahaja
+  if (!DATA_URL || DATA_URL === 'data_li.xlsx' || !DATA_URL.startsWith('http')) {
+    loadSavedData();
+    renderManagementDashboard();
+    buildProgramFilter();
+    if (allStudents.length === 0) {
+      showFetchBanner('warn',
+        '⚠️ Tiada data dimuatkan. UPLI perlu menetapkan URL data GitHub dalam kod (<code>DATA_URL</code>) atau muat naik fail Excel melalui tab Admin.');
+    }
+    return;
+  }
+
+  showFetchBanner('loading', '⏳ Memuat data terkini dari GitHub…');
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = await res.arrayBuffer();
+    // Reset state sebelum parse semula
+    allStudents   = [];
+    monitoringMap = {};
+    // Semak monitoring yang telah disimpan dalam localStorage (kemaskini tempatan)
+    const savedMon = localStorage.getItem('kkkt_monitoring');
+    const localMon = savedMon ? JSON.parse(savedMon) : {};
+    const wb = XLSX.read(buf, { type: 'array' });
+    parseExcelWorkbook(wb);
+    // Gabung: data monitoring dari GitHub + kemaskini tempatan (kemaskini tempatan lebih utama)
+    Object.keys(localMon).forEach(key => {
+      if (monitoringMap[key]) {
+        Object.keys(localMon[key]).forEach(field => {
+          if (localMon[key][field] !== '') monitoringMap[key][field] = localMon[key][field];
+        });
+      }
+    });
+    saveData();
+    renderManagementDashboard();
+    buildProgramFilter();
+    showFetchBanner('ok',
+      `✅ ${allStudents.length} rekod pelajar berjaya dimuatkan dari GitHub (data terkini).`);
+  } catch (err) {
+    // Fallback kepada localStorage jika fetch gagal
+    loadSavedData();
+    renderManagementDashboard();
+    buildProgramFilter();
+    if (allStudents.length > 0) {
+      showFetchBanner('warn',
+        `⚠️ Gagal sambung ke GitHub (${err.message}). Memaparkan data terakhir yang disimpan pada peranti ini.`);
+    } else {
+      showFetchBanner('error',
+        `❌ Gagal muatkan data dari GitHub: ${err.message}. Tiada data simpanan tempatan. Sila muat naik fail Excel melalui tab Admin.`);
+    }
+  }
+}
+
+function setDateDisplay() {
+  const days = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+  const months = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+  const d = new Date();
+  document.getElementById('tarikhSemasa').textContent =
+    `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/* ═══════════════════════════════════════════════
+   LOGO
+   ═══════════════════════════════════════════════ */
+function changeLogo(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => document.getElementById('kkktLogo').src = ev.target.result;
+  r.readAsDataURL(f);
+}
+
+/* ═══════════════════════════════════════════════
+   TAB SWITCHING
+   ═══════════════════════════════════════════════ */
+function switchTab(tab) {
+  ['pengurusan','pelajar','admin'].forEach(t => {
+    document.getElementById('view-'+t).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('tab-'+t);
+    btn.className = (t === tab)
+      ? 'tab-active text-xs px-3.5 py-2.5 rounded-xl transition'
+      : 'tab-inactive text-xs px-3.5 py-2.5 rounded-xl transition';
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   LOCAL STORAGE HELPERS
+   ═══════════════════════════════════════════════ */
+function loadSavedData() {
+  try {
+    const s = localStorage.getItem('kkkt_students');
+    if (s) { allStudents = JSON.parse(s); }
+    const m = localStorage.getItem('kkkt_monitoring');
+    if (m) { monitoringMap = JSON.parse(m); }
+  } catch(e) {}
+}
+function saveData() {
+  localStorage.setItem('kkkt_students',   JSON.stringify(allStudents));
+  localStorage.setItem('kkkt_monitoring', JSON.stringify(monitoringMap));
+}
+function loadSavedNotices() {
+  try {
+    const n = localStorage.getItem('kkkt_notices');
+    if (n) notices = JSON.parse(n);
+  } catch(e) {}
+}
+function saveNotices() {
+  localStorage.setItem('kkkt_notices', JSON.stringify(notices));
+}
+
+/* ═══════════════════════════════════════════════
+   EXCEL LOAD
+   ═══════════════════════════════════════════════ */
+function loadExcelFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('excelFileName').textContent = file.name;
+  document.getElementById('excelLoadStatus').innerHTML = '<span class="text-blue-700">⏳ Sedang memuat…</span>';
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      parseExcelWorkbook(wb);
+      document.getElementById('excelLoadStatus').innerHTML =
+        `<span class="text-emerald-700">✅ ${allStudents.length} pelajar berjaya dimuatkan.</span>`;
+      saveData();
+      renderManagementDashboard();
+      buildProgramFilter();
+    } catch(err) {
+      document.getElementById('excelLoadStatus').innerHTML =
+        `<span class="text-red-700">❌ Gagal: ${err.message}</span>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseExcelWorkbook(wb) {
+  allStudents = [];
+  // Parse MASTER sheet
+  const masterSheet = wb.Sheets['MASTER'] || wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(masterSheet, { header: 1, defval: '' });
+  // Find header row
+  let hdrIdx = rows.findIndex(r => String(r[0]).toLowerCase() === 'bil');
+  if (hdrIdx < 0) hdrIdx = 1; // fallback row 2 (0-indexed=1)
+  for (let i = hdrIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[2]) continue; // skip blank student name
+    allStudents.push({
+      bil    : r[0],
+      sesi   : r[1],
+      nama   : String(r[2]).trim(),
+      institusi: r[3],
+      noPend : String(r[4]).trim(),
+      program: String(r[5]).trim(),
+      telPelajar: r[6],
+      namaPenyelia: r[7],
+      emelPenyelia: r[8],
+      namaSyarikat: r[9],
+      alamatSyarikat: r[10],
+      negeri : String(r[11] || '').trim(),
+      telSyarikat: r[12],
+      kategori: String(r[13] || '').trim(),
+      bidang  : r[14]
+    });
+    // init monitoring entry if not exists
+    const key = String(r[4]).trim();
+    if (!monitoringMap[key]) {
+      monitoringMap[key] = { kad:'', pantau1:'', pantau2:'', pantauPP:'', pemantauNama:'', pantau4:'', bukuLog:'', d1:'', d2:'' };
+    }
+  }
+
+  // Parse individual program sheets for monitoring data
+  const programSheets = ['SAU','SKE','STP','STS','SFP','SKEcS'];
+  programSheets.forEach(sheetName => {
+    if (!wb.Sheets[sheetName]) return;
+    const pRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+    // Header row: Bil, Nama Pelajar, No. Pendaftaran, No. Telefon, Nama Penyelia, Nama Syarikat, Alamat Syarikat, Negeri, No. Telefon, Kad Lapor, Pantau1, Pantau2, PantauPP, NamaPemantau, Pantau4, BukuLog, D1, D2
+    for (let i = 2; i < pRows.length; i++) {
+      const r = pRows[i];
+      const key = String(r[2] || '').trim(); // No. Pendaftaran
+      if (!key) continue;
+      if (!monitoringMap[key]) {
+        monitoringMap[key] = { kad:'', pantau1:'', pantau2:'', pantauPP:'', pemantauNama:'', pantau4:'', bukuLog:'', d1:'', d2:'' };
+      }
+      if (r[9]  !== '') monitoringMap[key].kad         = String(r[9]).trim();
+      if (r[10] !== '') monitoringMap[key].pantau1      = String(r[10]).trim();
+      if (r[11] !== '') monitoringMap[key].pantau2      = String(r[11]).trim();
+      if (r[12] !== '') monitoringMap[key].pantauPP     = String(r[12]).trim();
+      if (r[13] !== '') monitoringMap[key].pemantauNama = String(r[13]).trim();
+      if (r[14] !== '') monitoringMap[key].pantau4      = String(r[14]).trim();
+      if (r[15] !== '') monitoringMap[key].bukuLog      = String(r[15]).trim();
+      if (r[16] !== '') monitoringMap[key].d1           = String(r[16]).trim();
+      if (r[17] !== '') monitoringMap[key].d2           = String(r[17]).trim();
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   STATUS BADGE HELPER
+   ═══════════════════════════════════════════════ */
+function statusBadge(val) {
+  if (!val || val === '' || val === '-') return '<span class="badge-belum text-[10px] px-2 py-0.5 rounded-full font-semibold">Belum</span>';
+  const v = String(val).toUpperCase();
+  if (v.includes('√') || v.includes('✓') || v === '1' || v === 'YA' || v === 'SELESAI' || v === 'HANTAR' || v === 'SUDAH' || v === 'Y' || v === 'DONE' || v.startsWith('TARIKH') || /\d{1,2}[\/\-]\d{1,2}/.test(v)) {
+    return '<span class="badge-selesai text-[10px] px-2 py-0.5 rounded-full font-semibold">✓ Selesai</span>';
+  }
+  if (v.includes('DALAM') || v === 'PROSES' || v === 'PENDING' || v === 'DALAM PROSES') {
+    return '<span class="badge-proses text-[10px] px-2 py-0.5 rounded-full font-semibold">⏳ Proses</span>';
+  }
+  // Any non-empty value = selesai
+  return '<span class="badge-selesai text-[10px] px-2 py-0.5 rounded-full font-semibold">✓ Selesai</span>';
+}
+
+function isDone(val) {
+  if (!val || val === '' || val === '-') return false;
+  return true;
+}
+
+/* Split a concatenated address string into clean lines.
+   Excel stores addresses like: "LOT 5, JLN ABC,12345 KUALA TERENGGANUTERENGGANU"
+   We split on:
+     1. The 5-digit postcode boundary  →  street | postcode + town
+     2. Any explicit \n in the string
+   Returns an array of non-empty trimmed strings. */
+function splitAddress(raw) {
+  if (!raw) return [];
+  // Normalise: replace literal \n / \r with separator
+  let s = String(raw).replace(/\\n/g,' ').replace(/\r?\n/g,' | ');
+  // Split before 5-digit postcode (e.g. ",12345 TOWN" or " 12345TOWN")
+  s = s.replace(/,?\s*(\d{5})\s*/g, '\n$1 ');
+  const parts = s.split('\n').map(p => p.trim()).filter(Boolean);
+  return parts;
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRAM FILTER
+   ═══════════════════════════════════════════════ */
+function buildProgramFilter() {
+  const sel = document.getElementById('kpUnitFilter');
+  // Build unique "program|institusi" groups so multi-campus same-program groups are distinct
+  const groups = [...new Set(allStudents.map(s => {
+    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
+    return s.program + campus;
+  }))].sort();
+  sel.innerHTML = '<option value="">SEMUA UNIT / PROGRAM (KESELURUHAN KKKT)</option>';
+  groups.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g;
+    opt.textContent = g;
+    sel.appendChild(opt);
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   MANAGEMENT DASHBOARD RENDER
+   ═══════════════════════════════════════════════ */
+function renderManagementDashboard() {
+  const filterProg = document.getElementById('kpUnitFilter').value;
+  const students   = filterProg ? allStudents.filter(s => {
+    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
+    return (s.program + campus) === filterProg;
+  }) : allStudents;
+  const total      = students.length;
+
+  // Compute stats
+  let kadCount = 0, pantauCount = 0, bukuLogCount = 0, borangCount = 0;
+  students.forEach(s => {
+    const m = monitoringMap[s.noPend] || {};
+    if (isDone(m.kad))      kadCount++;
+    if (isDone(m.pantauPP)) pantauCount++;
+    if (isDone(m.bukuLog))  bukuLogCount++;
+    if (isDone(m.d1) && isDone(m.d2)) borangCount++;
+  });
+
+  const pct = n => total > 0 ? Math.round(n/total*100) + '%' : '–';
+
+  document.getElementById('kpiTotal').textContent   = total;
+  document.getElementById('kpiUnitLabel').textContent = filterProg || 'Keseluruhan KKKT';
+  document.getElementById('kpiKad').textContent      = pct(kadCount);
+  document.getElementById('kpiKadSub').textContent   = `${kadCount} / ${total} pelajar`;
+  document.getElementById('kpiPantau').textContent   = pct(pantauCount);
+  document.getElementById('kpiPantauSub').textContent= `${pantauCount} / ${total} pelajar`;
+  document.getElementById('kpiBukuLog').textContent  = pct(bukuLogCount);
+  document.getElementById('kpiBukuLogSub').textContent = `${bukuLogCount} / ${total} pelajar`;
+  document.getElementById('kpiBorang').textContent   = pct(borangCount);
+  document.getElementById('kpiBorangSub').textContent = `${borangCount} / ${total} pelajar`;
+
+  renderCharts(students);
+  renderProgramSummary();
+  renderMainTable(students);
+}
+
+/* ═══════════════════════════════════════════════
+   CHARTS
+   ═══════════════════════════════════════════════ */
+function renderCharts(students) {
+  // --- Chart: Progress by program ---
+  const progGroups = {};
+  students.forEach(s => {
+    const p = s.program || 'Lain';
+    if (!progGroups[p]) progGroups[p] = { total:0, kad:0, pantauPP:0, bukuLog:0 };
+    const m = monitoringMap[s.noPend] || {};
+    progGroups[p].total++;
+    if (isDone(m.kad))      progGroups[p].kad++;
+    if (isDone(m.pantauPP)) progGroups[p].pantauPP++;
+    if (isDone(m.bukuLog))  progGroups[p].bukuLog++;
+  });
+  const progLabels = Object.keys(progGroups).map(p => p.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ',''));
+  const progTotal  = Object.values(progGroups).map(g => g.total);
+  const progKad    = Object.values(progGroups).map(g => g.kad);
+  const progPP     = Object.values(progGroups).map(g => g.pantauPP);
+  const progLog    = Object.values(progGroups).map(g => g.bukuLog);
+
+  if (chartProgram) chartProgram.destroy();
+  chartProgram = new Chart(document.getElementById('chartProgram'), {
+    type: 'bar',
+    data: {
+      labels: progLabels,
+      datasets: [
+        { label:'Jumlah Pelajar', data:progTotal,  backgroundColor:'#94a3b8' },
+        { label:'Kad Lapor Diri',  data:progKad,   backgroundColor:'#fbbf24' },
+        { label:'Pemantauan PP',   data:progPP,    backgroundColor:'#3b82f6' },
+        { label:'Buku Log',        data:progLog,   backgroundColor:'#22c55e' }
+      ]
+    },
+    options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{ font:{size:10} } } }, scales:{ y:{ beginAtZero:true } } }
+  });
+
+  // --- Chart: Negeri ---
+  const negeriCount = {};
+  students.forEach(s => {
+    const n = s.negeri || 'Tidak Dinyatakan';
+    negeriCount[n] = (negeriCount[n]||0) + 1;
+  });
+  const nLabels = Object.keys(negeriCount).sort((a,b) => negeriCount[b]-negeriCount[a]);
+  const nData   = nLabels.map(n => negeriCount[n]);
+  const colors  = ['#3b82f6','#f59e0b','#10b981','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1','#14b8a6','#a855f7','#eab308','#64748b'];
+
+  if (chartNegeri) chartNegeri.destroy();
+  chartNegeri = new Chart(document.getElementById('chartNegeri'), {
+    type: 'doughnut',
+    data: { labels: nLabels, datasets:[{ data:nData, backgroundColor: colors.slice(0,nLabels.length), borderWidth:2 }] },
+    options: { responsive:true, plugins:{ legend:{ position:'right', labels:{ font:{size:10}, boxWidth:12 } } } }
+  });
+
+  // --- Chart: Kategori ---
+  const katCount = {};
+  students.forEach(s => {
+    const k = (s.kategori||'Tidak Dinyatakan').replace('Syarikat / Firma ','');
+    katCount[k] = (katCount[k]||0)+1;
+  });
+  if (chartKategori) chartKategori.destroy();
+  chartKategori = new Chart(document.getElementById('chartKategori'), {
+    type: 'pie',
+    data: { labels: Object.keys(katCount), datasets:[{ data:Object.values(katCount), backgroundColor: colors.slice(0,Object.keys(katCount).length), borderWidth:2 }] },
+    options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{ font:{size:10}, boxWidth:12 } } } }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRAM SUMMARY TABLE
+   ═══════════════════════════════════════════════ */
+function renderProgramSummary() {
+  const tbody = document.getElementById('tbodyProgramSummary');
+  const progGroups = {};
+  allStudents.forEach(s => {
+    const p = s.program || 'Lain';
+    if (!progGroups[p]) progGroups[p] = { total:0, kad:0, pantauPP:0, bukuLog:0 };
+    const m = monitoringMap[s.noPend] || {};
+    progGroups[p].total++;
+    if (isDone(m.kad))      progGroups[p].kad++;
+    if (isDone(m.pantauPP)) progGroups[p].pantauPP++;
+    if (isDone(m.bukuLog))  progGroups[p].bukuLog++;
+  });
+  if (!Object.keys(progGroups).length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-slate-400 py-4">Tiada data</td></tr>';
+    return;
+  }
+  tbody.innerHTML = Object.entries(progGroups).map(([p, g]) => {
+    const kadPct    = g.total ? Math.round(g.kad/g.total*100) : 0;
+    const pantauPct = g.total ? Math.round(g.pantauPP/g.total*100) : 0;
+    const logPct    = g.total ? Math.round(g.bukuLog/g.total*100) : 0;
+    const bar = pct => `<div class="flex items-center gap-1.5">
+      <div class="flex-1 bg-slate-200 rounded-full h-1.5"><div class="h-1.5 rounded-full ${pct>=80?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
+      <span class="w-7 text-right font-bold ${pct>=80?'text-green-700':pct>=50?'text-yellow-700':'text-red-600'}">${pct}%</span></div>`;
+    const shortName = p.replace('SIJIL TEKNOLOGI ','STP: ').replace('SIJIL ','');
+    return `<tr>
+      <td class="px-3 py-2 font-semibold text-slate-800">${shortName}</td>
+      <td class="px-3 py-2 text-center font-bold text-slate-900">${g.total}</td>
+      <td class="px-3 py-2 min-w-[100px]">${bar(kadPct)}</td>
+      <td class="px-3 py-2 min-w-[100px]">${bar(pantauPct)}</td>
+      <td class="px-3 py-2 min-w-[100px]">${bar(logPct)}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN TABLE
+   ═══════════════════════════════════════════════ */
+function renderMainTable(students) {
+  students = students || allStudents;
+  filteredRows = students;
+  currentPage = 1;
+  renderTablePage();
+}
+
+function filterTable() {
+  const q      = '';   // pengurusan table has no search box now
+  const status = '';   // no status filter in pengurusan
+  const filterProg = document.getElementById('kpUnitFilter').value;
+  let students = filterProg ? allStudents.filter(s => {
+    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
+    return (s.program + campus) === filterProg;
+  }) : allStudents;
+
+  filteredRows = students.filter(s => {
+    const m = monitoringMap[s.noPend] || {};
+    const matchText = !q ||
+      s.nama.toLowerCase().includes(q) ||
+      s.noPend.toLowerCase().includes(q) ||
+      (s.namaSyarikat||'').toLowerCase().includes(q) ||
+      (s.negeri||'').toLowerCase().includes(q);
+    let matchStatus = true;
+    if (status === 'selesai') matchStatus = isDone(m.kad) && isDone(m.pantauPP) && isDone(m.bukuLog) && isDone(m.d1) && isDone(m.d2);
+    if (status === 'belum')   matchStatus = !isDone(m.kad) && !isDone(m.pantauPP) && !isDone(m.bukuLog);
+    if (status === 'proses')  matchStatus = (isDone(m.kad) || isDone(m.pantauPP) || isDone(m.bukuLog)) && !(isDone(m.kad) && isDone(m.pantauPP) && isDone(m.bukuLog) && isDone(m.d1) && isDone(m.d2));
+    return matchText && matchStatus;
+  });
+  currentPage = 1;
+  renderTablePage();
+}
+
+function renderTablePage() {
+  const tbody  = document.getElementById('mainTableBody');
+  const empty  = document.getElementById('tableEmpty');
+  const pagDiv = document.getElementById('tablePagination');
+
+  if (!filteredRows.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    pagDiv.innerHTML = '';
+    return;
+  }
+  empty.classList.add('hidden');
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filteredRows.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = slice.map((s, idx) => {
+    const m   = monitoringMap[s.noPend] || {};
+    const kat = s.kategori.replace('Syarikat / Firma ','').replace('Jabatan Kerajaan','Kerajaan');
+    const katColor = kat === 'Tempatan' ? 'bg-blue-50 text-blue-800' :
+                     kat === 'Multinasional' ? 'bg-purple-50 text-purple-800' :
+                     kat === 'Kerajaan' ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-700';
+    return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
+      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
+        ${s.nama}<br/><span class="text-[10px] text-slate-400 font-normal">${s.noPend}</span>
+      </td>
+      <td class="px-3 py-2 text-slate-500 text-[11px]">${s.noPend}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[120px] leading-tight">
+        ${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}
+        ${s.institusi && s.institusi.includes('CAW') ? `<br/><span class="text-[9px] text-indigo-600 font-semibold bg-indigo-50 px-1 rounded">${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU','KKKT').replace('KOLEJ KOMUNITI KUALA TERENGGANU ','KKKT ')}</span>` : ''}
+      </td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[160px] leading-tight">${s.namaSyarikat||'–'}</td>
+      <td class="px-3 py-2 text-center text-[11px] text-slate-600">${s.negeri||'–'}</td>
+      <td class="px-3 py-2 text-center"><span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${katColor}">${kat||'–'}</span></td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.kad)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.pantauPP)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.bukuLog)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.d1)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.d2)}</td>
+    </tr>`;
+  }).join('');
+
+  const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
+  pagDiv.innerHTML = `
+    <span>Papar ${start+1}–${Math.min(start+PAGE_SIZE, filteredRows.length)} daripada ${filteredRows.length} pelajar</span>
+    <div class="flex gap-1">
+      <button onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
+      ${Array.from({length:totalPages},(_, i)=>`<button onclick="goPage(${i+1})" class="px-2.5 py-1 rounded-lg border ${currentPage===i+1?'border-blue-600 bg-blue-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
+      <button onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
+    </div>`;
+}
+
+function goPage(p) {
+  const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTablePage();
+  document.getElementById('mainTableBody').closest('.overflow-x-auto').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN TABLE – senarai penuh dengan butang Edit
+   ═══════════════════════════════════════════════ */
+let adminFilteredRows = [];
+let adminCurrentPage  = 1;
+const ADMIN_PAGE_SIZE = 50;
+
+function buildAdminProgramFilter() {
+  const sel = document.getElementById('adminTableProgram');
+  if (!sel) return;
+  const groups = [...new Set(allStudents.map(s => {
+    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
+    return s.program + campus;
+  }))].sort();
+  sel.innerHTML = '<option value="">Semua Program</option>';
+  groups.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g; opt.textContent = g;
+    sel.appendChild(opt);
+  });
+}
+
+function filterAdminTable() {
+  const q       = (document.getElementById('adminTableSearch').value || '').toLowerCase();
+  const prog    = document.getElementById('adminTableProgram').value;
+  const status  = document.getElementById('adminTableStatus').value;
+
+  adminFilteredRows = allStudents.filter(s => {
+    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
+    const progKey = s.program + campus;
+    const m = monitoringMap[s.noPend] || {};
+    const matchText = !q || s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q) || (s.namaSyarikat||'').toLowerCase().includes(q);
+    const matchProg = !prog || progKey === prog;
+    let matchStatus = true;
+    if (status === 'selesai') matchStatus = isDone(m.kad) && isDone(m.pantauPP) && isDone(m.bukuLog) && isDone(m.d1) && isDone(m.d2);
+    if (status === 'belum')   matchStatus = !isDone(m.kad) && !isDone(m.pantauPP) && !isDone(m.bukuLog);
+    if (status === 'proses')  matchStatus = (isDone(m.kad)||isDone(m.pantauPP)||isDone(m.bukuLog)) && !(isDone(m.kad)&&isDone(m.pantauPP)&&isDone(m.bukuLog)&&isDone(m.d1)&&isDone(m.d2));
+    return matchText && matchProg && matchStatus;
+  });
+  adminCurrentPage = 1;
+  renderAdminTablePage();
+}
+
+function renderAdminTable() {
+  adminFilteredRows = [...allStudents];
+  adminCurrentPage  = 1;
+  renderAdminTablePage();
+}
+
+function renderAdminTablePage() {
+  const tbody  = document.getElementById('adminTableBody');
+  const empty  = document.getElementById('adminTableEmpty');
+  const pagDiv = document.getElementById('adminTablePagination');
+  if (!tbody) return;
+
+  if (!adminFilteredRows.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    pagDiv.innerHTML = '';
+    return;
+  }
+  empty.classList.add('hidden');
+  const start = (adminCurrentPage - 1) * ADMIN_PAGE_SIZE;
+  const slice = adminFilteredRows.slice(start, start + ADMIN_PAGE_SIZE);
+
+  tbody.innerHTML = slice.map((s, idx) => {
+    const m = monitoringMap[s.noPend] || {};
+    const doneCount = ['kad','pantauPP','bukuLog','d1','d2'].filter(k => isDone(m[k])).length;
+    const pct = Math.round(doneCount / 5 * 100);
+    const progShort = s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
+    const campusTag = s.institusi && s.institusi.includes('CAW')
+      ? `<br/><span class="text-[9px] text-indigo-600 font-semibold bg-indigo-50 px-1 rounded">${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}</span>`
+      : '';
+    return `<tr class="border-b border-slate-100 hover:bg-blue-50/30">
+      <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
+      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
+        ${s.nama}<br/><span class="text-[10px] text-slate-400 font-normal">${s.noPend}</span>
+      </td>
+      <td class="px-3 py-2 text-[11px] text-slate-500">${s.noPend}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[120px] leading-tight">${progShort}${campusTag}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[160px] leading-tight">${s.namaSyarikat||'–'}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.kad)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.pantauPP)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.bukuLog)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.d1)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.d2)}</td>
+      <td class="px-3 py-2 text-center">
+        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}')"
+                class="bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+          ✏️ Edit
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const totalPages = Math.ceil(adminFilteredRows.length / ADMIN_PAGE_SIZE);
+  pagDiv.innerHTML = `
+    <span>Papar ${start+1}–${Math.min(start+ADMIN_PAGE_SIZE, adminFilteredRows.length)} daripada ${adminFilteredRows.length} pelajar</span>
+    <div class="flex gap-1 flex-wrap">
+      <button onclick="goAdminPage(${adminCurrentPage-1})" ${adminCurrentPage===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
+      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goAdminPage(${i+1})" class="px-2.5 py-1 rounded-lg border ${adminCurrentPage===i+1?'border-blue-600 bg-blue-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
+      <button onclick="goAdminPage(${adminCurrentPage+1})" ${adminCurrentPage===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
+    </div>`;
+}
+
+function goAdminPage(p) {
+  const totalPages = Math.ceil(adminFilteredRows.length / ADMIN_PAGE_SIZE);
+  if (p < 1 || p > totalPages) return;
+  adminCurrentPage = p;
+  renderAdminTablePage();
+  document.getElementById('adminTableBody').closest('.overflow-x-auto').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+/* ═══════════════════════════════════════════════
+   CARIAN PELAJAR (Semakan Tab)
+   ═══════════════════════════════════════════════ */
+function cariPelajar() {
+  const q = (document.getElementById('pelajarSearch').value || '').toLowerCase().trim();
+  const div = document.getElementById('pelajarResult');
+  if (!q) { div.innerHTML = '<p class="text-slate-500 text-sm">Sila masukkan nama atau no. pendaftaran.</p>'; return; }
+  const found = allStudents.filter(s =>
+    s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q)
+  );
+  if (!found.length) {
+    div.innerHTML = '<p class="text-red-600 text-sm font-semibold">❌ Tiada rekod dijumpai. Semak ejaan atau hubungi UPLI.</p>';
+    return;
+  }
+  div.innerHTML = found.map(s => {
+    const m = monitoringMap[s.noPend] || {};
+    const items = [
+      { lbl:'Kad Lapor Diri',         val:m.kad       },
+      { lbl:'Pemantauan Kali 1',       val:m.pantau1   },
+      { lbl:'Pemantauan Kali 2',       val:m.pantau2   },
+      { lbl:'Pemantauan Pensyarah',    val:m.pantauPP  },
+      { lbl:'Nama Pemantau',           val:m.pemantauNama },
+      { lbl:'Pemantauan Kali 4',       val:m.pantau4   },
+      { lbl:'Penghantaran Buku Log',   val:m.bukuLog   },
+      { lbl:'Borang Maklumbalas D1',   val:m.d1        },
+      { lbl:'Borang Maklumbalas D2',   val:m.d2        },
+    ];
+    const doneCount = items.filter(i => isDone(i.val)).length;
+    const pct = Math.round(doneCount/9*100);
+    return `<div class="bg-white border border-slate-200 rounded-2xl p-5 mb-4">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+        <div>
+          <p class="text-base font-extrabold text-slate-900">${s.nama}</p>
+          <p class="text-xs text-slate-500">${s.noPend} &bull; ${s.program}</p>
+          ${s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? `<p class="text-[11px] text-indigo-600 font-semibold mt-0.5">🏫 ${s.institusi}</p>` : ''}
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="text-2xl font-extrabold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}%</p>
+          <p class="text-[11px] text-slate-500">${doneCount}/9 item selesai</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mb-4">
+        <div class="bg-slate-50 rounded-xl p-3">
+          <p class="font-bold text-slate-700 mb-1">🏢 Syarikat Penempatan</p>
+          <p class="text-slate-800 font-semibold">${s.namaSyarikat||'–'}</p>
+          ${splitAddress(s.alamatSyarikat).map((line, i) =>
+            `<p class="text-slate-500 mt-0.5 leading-snug text-[11px]">${line}</p>`
+          ).join('')}
+          ${s.negeri ? `<p class="text-[10px] font-bold text-blue-700 mt-1.5 uppercase tracking-wide">📍 ${s.negeri}</p>` : ''}
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3">
+          <p class="font-bold text-slate-700 mb-1">👨‍🏫 Penyelia Pensyarah</p>
+          <p class="text-slate-800 font-semibold">${s.namaPenyelia||'–'}</p>
+          <p class="text-slate-500 mt-0.5">${s.emelPenyelia||''}</p>
+        </div>
+      </div>
+      <div class="w-full bg-slate-200 rounded-full h-2 mb-3">
+        <div class="h-2 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'} transition-all" style="width:${pct}%"></div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${items.map(i => `<div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2 text-xs">
+          <span class="text-slate-600 font-medium">${i.lbl}</span>
+          ${i.lbl === 'Nama Pemantau' ? `<span class="text-slate-700 font-semibold text-right">${i.val||'–'}</span>` : statusBadge(i.val)}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN – LOG MASUK / KELUAR
+   ═══════════════════════════════════════════════ */
+function adminLogin() {
+  const user = document.getElementById('adminUser').value.trim();
+  const pass = document.getElementById('adminPass').value;
+  if (!user || pass !== adminPassword) {
+    document.getElementById('loginError').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('loginError').classList.add('hidden');
+  isAdmin = true;
+  document.getElementById('adminLoginPanel').classList.add('hidden');
+  document.getElementById('adminPanel').classList.remove('hidden');
+  document.getElementById('adminNameDisplay').textContent = user;
+  document.getElementById('adminNoticeForm').classList.remove('hidden');
+  buildAdminProgramFilter();
+  renderAdminTable();
+}
+
+function adminLogout() {
+  isAdmin = false;
+  document.getElementById('adminPanel').classList.add('hidden');
+  document.getElementById('adminLoginPanel').classList.remove('hidden');
+  document.getElementById('adminUser').value = '';
+  document.getElementById('adminPass').value = '';
+  document.getElementById('adminNoticeForm').classList.add('hidden');
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN – CARI & EDIT PEMANTAUAN
+   ═══════════════════════════════════════════════ */
+function adminCari() {
+  const q = (document.getElementById('adminCariPelajar').value || '').toLowerCase().trim();
+  const div = document.getElementById('adminEditPanel');
+  if (!q) { div.innerHTML = ''; return; }
+  const found = allStudents.filter(s =>
+    s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q)
+  ).slice(0, 8);
+  if (!found.length) {
+    div.innerHTML = '<p class="text-red-600 text-sm">Tiada rekod dijumpai.</p>';
+    return;
+  }
+  div.innerHTML = `<p class="text-xs text-slate-500 mb-3">${found.length} rekod dijumpai. Klik <strong>✏️ Edit</strong> untuk kemaskini.</p>` +
+    found.map(s => {
+      const m = monitoringMap[s.noPend] || {};
+      const doneCount = ['kad','pantau1','pantau2','pantauPP','pantau4','bukuLog','d1','d2'].filter(k => isDone(m[k])).length;
+      const pct = Math.round(doneCount/8*100);
+      return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-extrabold text-slate-900 truncate">${s.nama}</p>
+          <p class="text-[11px] text-slate-500">${s.noPend} &bull; ${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</p>
+          <div class="flex items-center gap-2 mt-1.5">
+            <div class="flex-1 bg-slate-200 rounded-full h-1.5 max-w-[120px]"><div class="h-1.5 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
+            <span class="text-[10px] font-bold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}% (${doneCount}/8)</span>
+          </div>
+        </div>
+        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}')"
+                class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
+          ✏️ Edit
+        </button>
+      </div>`;
+    }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   MODAL EDIT – buka, simpan, tutup
+   ═══════════════════════════════════════════════ */
+let _modalNoPend = '';
+
+// FIELD CONFIG: { key, label, type }
+// type: 'toggle' = checkbox + optional date  |  'text' = plain text input
+const MONITOR_FIELDS = [
+  { key:'kad',          label:'Kad Lapor Diri',          type:'toggle' },
+  { key:'pantau1',      label:'Pemantauan Kali 1',        type:'toggle' },
+  { key:'pantau2',      label:'Pemantauan Kali 2',        type:'toggle' },
+  { key:'pantauPP',     label:'Pemantauan Pensyarah',     type:'toggle' },
+  { key:'pemantauNama', label:'Nama Pemantau',            type:'text'   },
+  { key:'pantau4',      label:'Pemantauan Kali 4',        type:'toggle' },
+  { key:'bukuLog',      label:'Penghantaran Buku Log',    type:'toggle' },
+  { key:'d1',           label:'Borang Maklumbalas D1',    type:'toggle' },
+  { key:'d2',           label:'Borang Maklumbalas D2',    type:'toggle' },
+];
+
+function openEditModal(noPend, nama) {
+  _modalNoPend = noPend;
+  const m = monitoringMap[noPend] || {};
+  const student = allStudents.find(s => s.noPend === noPend) || {};
+
+  document.getElementById('modalTitle').textContent = '✏️ Kemaskini Status Pemantauan';
+  document.getElementById('modalSubtitle').textContent =
+    `${nama}  •  ${noPend}  •  ${(student.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}`;
+  document.getElementById('modalSaveMsg').classList.add('hidden');
+
+  document.getElementById('modalFields').innerHTML = MONITOR_FIELDS.map(f => {
+    if (f.type === 'text') {
+      return `<div class="toggle-row flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
+        <label class="text-xs font-bold text-slate-700 flex-1">${f.label}</label>
+        <input type="text" id="mfld_${f.key}" value="${(m[f.key]||'').replace(/"/g,'&quot;')}"
+               placeholder="Nama pemantau…"
+               class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs w-44 bg-white" />
+      </div>`;
+    }
+    // toggle type
+    const checked = isDone(m[f.key]);
+    // Try to extract a date value from the stored string
+    const dateVal = extractDate(m[f.key]);
+    return `<div class="toggle-row flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
+      <label class="flex items-center gap-3 flex-1 cursor-pointer" for="mfld_${f.key}">
+        <input type="checkbox" id="mfld_${f.key}" ${checked?'checked':''} onchange="onToggleChange('${f.key}')" />
+        <span class="text-xs font-bold text-slate-700">${f.label}</span>
+      </label>
+      <div id="mfld_${f.key}_dateWrap" class="${checked?'':'hidden'} flex items-center gap-1.5">
+        <span class="text-[10px] text-slate-500">Tarikh:</span>
+        <input type="date" id="mfld_${f.key}_date" value="${dateVal}"
+               class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white" />
+      </div>
+      <span id="mfld_${f.key}_status" class="${checked?'badge-selesai':'badge-belum'} text-[10px] px-2 py-0.5 rounded-full font-semibold ml-2">
+        ${checked?'✓ Selesai':'Belum'}
+      </span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('editModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function onToggleChange(key) {
+  const cb      = document.getElementById(`mfld_${key}`);
+  const wrap    = document.getElementById(`mfld_${key}_dateWrap`);
+  const status  = document.getElementById(`mfld_${key}_status`);
+  const checked = cb.checked;
+  wrap.classList.toggle('hidden', !checked);
+  status.textContent   = checked ? '✓ Selesai' : 'Belum';
+  status.className     = (checked ? 'badge-selesai' : 'badge-belum') + ' text-[10px] px-2 py-0.5 rounded-full font-semibold ml-2';
+  // If just checked, default date to today
+  if (checked) {
+    const dateEl = document.getElementById(`mfld_${key}_date`);
+    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
+  }
+}
+
+function saveModalEdit() {
+  if (!_modalNoPend) return;
+  if (!monitoringMap[_modalNoPend]) monitoringMap[_modalNoPend] = {};
+  MONITOR_FIELDS.forEach(f => {
+    if (f.type === 'text') {
+      const el = document.getElementById(`mfld_${f.key}`);
+      if (el) monitoringMap[_modalNoPend][f.key] = el.value.trim();
+    } else {
+      const cb     = document.getElementById(`mfld_${f.key}`);
+      const dateEl = document.getElementById(`mfld_${f.key}_date`);
+      if (cb) {
+        if (cb.checked) {
+          // Store date if provided, else mark as done with √
+          monitoringMap[_modalNoPend][f.key] = (dateEl && dateEl.value) ? dateEl.value : '√';
+        } else {
+          monitoringMap[_modalNoPend][f.key] = '';
+        }
+      }
+    }
+  });
+  saveData();
+  renderManagementDashboard();
+  renderAdminTablePage(); // refresh badges in admin table
+  const msg = document.getElementById('modalSaveMsg');
+  msg.classList.remove('hidden');
+  setTimeout(() => { msg.classList.add('hidden'); closeEditModal(); }, 1200);
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+  document.body.style.overflow = '';
+  _modalNoPend = '';
+}
+
+// Close on backdrop click
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditModal();
+});
+
+// Extract ISO date from stored value
+function extractDate(val) {
+  if (!val) return '';
+  const m = /(\d{4}-\d{2}-\d{2})/.exec(val);
+  return m ? m[1] : '';
+}
+
+// Legacy saveEdit kept for backward compat (admin tab search panel still uses openEditModal now)
+function saveEdit(noPend, id) {
+  openEditModal(noPend, (allStudents.find(s=>s.noPend===noPend)||{}).nama||noPend);
+}
+
+/* ═══════════════════════════════════════════════
+   TUKAR KATA LALUAN
+   ═══════════════════════════════════════════════ */
+function tukarPassword() {
+  const p1 = document.getElementById('newPass1').value;
+  const p2 = document.getElementById('newPass2').value;
+  const msg = document.getElementById('passMsg');
+  if (!p1 || p1 !== p2) { msg.textContent = '❌ Kata laluan tidak sepadan.'; msg.className='text-xs text-red-600'; return; }
+  if (p1.length < 6) { msg.textContent = '❌ Kata laluan mestilah sekurang-kurangnya 6 aksara.'; msg.className='text-xs text-red-600'; return; }
+  adminPassword = p1;
+  localStorage.setItem('kkkt_admin_pass', p1);
+  msg.textContent = '✅ Kata laluan berjaya ditukar.';
+  msg.className = 'text-xs text-emerald-700';
+  document.getElementById('newPass1').value = '';
+  document.getElementById('newPass2').value = '';
+}
+
+/* ═══════════════════════════════════════════════
+   PEMAKLUMAN
+   ═══════════════════════════════════════════════ */
+function addNotice() {
+  const cat   = document.getElementById('noticeCategory').value;
+  const title = document.getElementById('noticeTitle').value.trim();
+  const date  = document.getElementById('noticeDate').value;
+  const desc  = document.getElementById('noticeDesc').value.trim();
+  if (!title) { alert('Sila isi tajuk hebahan.'); return; }
+  notices.push({ cat, title, date, desc, id: Date.now() });
+  saveNotices();
+  renderNotices();
+  document.getElementById('noticeTitle').value = '';
+  document.getElementById('noticeDate').value = '';
+  document.getElementById('noticeDesc').value = '';
+}
+
+function deleteNotice(id) {
+  notices = notices.filter(n => n.id !== id);
+  saveNotices();
+  renderNotices();
+}
+
+function renderNotices() {
+  const container = document.getElementById('noticesContainer');
+  const empty     = document.getElementById('noticesEmpty');
+  if (!notices.length) {
+    container.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  const style = { 'TINDAKAN SEGERA':'notice-urgent bg-red-50',  'PENTING':'notice-penting bg-amber-50', 'MAKLUMAN':'notice-info bg-blue-50' };
+  const icon  = { 'TINDAKAN SEGERA':'🚨', 'PENTING':'⚠️', 'MAKLUMAN':'ℹ️' };
+  container.innerHTML = notices.map(n => `
+    <div class="${style[n.cat]||'notice-info bg-blue-50'} rounded-xl p-4 relative">
+      <div class="flex items-start justify-between gap-2 mb-1">
+        <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/70 border border-current">
+          ${icon[n.cat]||'ℹ️'} ${n.cat}
+        </span>
+        ${isAdmin ? `<button onclick="deleteNotice(${n.id})" class="text-slate-400 hover:text-red-600 text-sm font-bold leading-none ml-auto transition">✕</button>` : ''}
+      </div>
+      <p class="text-sm font-extrabold text-slate-900 mt-2">${n.title}</p>
+      ${n.date ? `<p class="text-[10px] text-slate-500 font-semibold mt-0.5">📅 ${n.date}</p>` : ''}
+      ${n.desc ? `<p class="text-xs text-slate-700 mt-2 leading-relaxed">${n.desc}</p>` : ''}
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   EXPORT EXCEL
+   ═══════════════════════════════════════════════ */
+function exportExcel() {
+  const rows = [['Bil','Nama Pelajar','No. Pendaftaran','Program','No. Tel Pelajar','Nama Penyelia',
+                 'Nama Syarikat','Negeri','Kategori','Kad Lapor Diri','Pemantauan Kali 1',
+                 'Pemantauan Kali 2','Pemantauan Pensyarah','Nama Pemantau','Pemantauan Kali 4',
+                 'Buku Log','Borang D1','Borang D2']];
+  const filterProg = document.getElementById('kpUnitFilter').value;
+  const students   = filterProg ? allStudents.filter(s=>s.program===filterProg) : allStudents;
+  students.forEach((s,i) => {
+    const m = monitoringMap[s.noPend] || {};
+    rows.push([i+1, s.nama, s.noPend, s.program, s.telPelajar, s.namaPenyelia,
+               s.namaSyarikat, s.negeri, s.kategori,
+               m.kad||'', m.pantau1||'', m.pantau2||'', m.pantauPP||'', m.pemantauNama||'',
+               m.pantau4||'', m.bukuLog||'', m.d1||'', m.d2||'']);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Pemantauan LI');
+  XLSX.writeFile(wb, `PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027${filterProg?'_'+filterProg:''}.xlsx`);
+}
+</script>
+</body>
+</html>
