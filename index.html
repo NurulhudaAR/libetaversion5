@@ -299,20 +299,45 @@
       </div>
 
       <!-- Muat Naik Excel -->
+      <!-- Panel Setup Google Sheets -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h3 class="text-sm font-extrabold text-slate-900 mb-1">📂 Muat Naik Data Excel KKKT</h3>
-        <p class="text-xs text-slate-500 mb-4">
-          Muat naik fail: <strong>PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027.xlsx</strong><br/>
-          Sheet MASTER mestilah mengandungi: Bil, Sesi, Nama Pelajar, No. Pendaftaran, Program, Nama Syarikat, dll.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-          <label class="cursor-pointer bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition">
-            📎 Pilih Fail Excel
-            <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" onchange="loadExcelFile(event)" />
-          </label>
-          <span id="excelFileName" class="text-xs text-slate-600 italic">Tiada fail dipilih</span>
+        <h3 class="text-sm font-extrabold text-slate-900 mb-1">🔗 Sambungan Google Sheets (Disyorkan)</h3>
+        <p class="text-xs text-slate-500 mb-3">Gunakan Google Sheets sebagai backend — kemaskini pelajar terus tersebar kepada semua pengguna tanpa perlu eksport/upload manual.</p>
+
+        <!-- Status sambungan -->
+        <div id="sheetsStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg mb-4 bg-slate-100 text-slate-500">
+          ⚫ Belum dikonfigur
         </div>
-        <div id="excelLoadStatus" class="mt-3 text-sm font-semibold"></div>
+
+        <!-- Langkah-langkah setup -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4">
+          <p class="text-xs font-extrabold text-blue-900 mb-2">📋 Cara Setup Google Sheets (sekali sahaja):</p>
+          <ol class="space-y-1.5 text-xs text-blue-800 list-decimal list-inside leading-relaxed">
+            <li>Buka Google Sheets anda yang mengandungi data pelajar KKKT.</li>
+            <li>Pergi ke <strong>Extensions → Apps Script</strong>.</li>
+            <li>Padam semua kod sedia ada, tampal kandungan fail <code class="bg-blue-100 px-1 rounded font-mono">google-apps-script/Code.gs</code>.</li>
+            <li>Klik <strong>Deploy → New Deployment → Web app</strong>.<br/>
+                Set: <em>Execute as: Me</em> · <em>Who has access: Anyone</em>.</li>
+            <li>Klik <strong>Deploy</strong> → salin URL Web App.</li>
+            <li>Tampal URL tersebut di dalam kod <code class="bg-blue-100 px-1 rounded font-mono">index.html</code> pada pembolehubah <code class="bg-blue-100 px-1 rounded font-mono">SHEETS_API_URL</code>.</li>
+          </ol>
+        </div>
+
+        <!-- Fallback: muat naik Excel -->
+        <details class="mt-1">
+          <summary class="text-xs font-bold text-slate-600 cursor-pointer select-none hover:text-slate-800">📂 Atau: Muat Naik Excel secara manual (mod tanpa Sheets)</summary>
+          <div class="mt-3">
+            <p class="text-xs text-slate-500 mb-3">Sheet MASTER mestilah mengandungi: Bil, Sesi, Nama Pelajar, No. Pendaftaran, Program, Nama Syarikat, dll.</p>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <label class="cursor-pointer bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition">
+                📎 Pilih Fail Excel
+                <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" onchange="loadExcelFile(event)" />
+              </label>
+              <span id="excelFileName" class="text-xs text-slate-600 italic">Tiada fail dipilih</span>
+            </div>
+            <div id="excelLoadStatus" class="mt-3 text-sm font-semibold"></div>
+          </div>
+        </details>
       </div>
 
       <!-- Jadual Kemaskini Penuh (PHLIP/PPIA) -->
@@ -336,25 +361,34 @@
               <option value="proses">⏳ Dalam Proses</option>
               <option value="selesai">✅ Selesai</option>
             </select>
-            <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">⬇ Eksport</button>
+            <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">⬇ Eksport Backup</button>
             <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">🖨 Cetak</button>
           </div>
         </div>
 
-        <!-- Cara Kemaskini Data untuk Semua Orang -->
-        <div class="mb-4 bg-amber-50 border border-amber-300 rounded-xl p-4 flex gap-3">
+        <!-- Nota cara kemaskini -->
+        <div id="syncModeNotice" class="mb-4 bg-emerald-50 border border-emerald-300 rounded-xl p-4 flex gap-3 hidden">
+          <div class="text-emerald-600 text-xl leading-none shrink-0 mt-0.5">✅</div>
+          <div class="w-full">
+            <p class="text-xs font-extrabold text-emerald-900 mb-1">Mod Google Sheets Aktif — Kemaskini Masa Nyata</p>
+            <p class="text-xs text-emerald-800 leading-relaxed">
+              Apabila anda klik <strong>💾 Simpan</strong> pada mana-mana pelajar, status akan terus disimpan ke Google Sheets.
+              Semua pengguna lain yang <strong>refresh halaman</strong> akan mendapat data terkini secara automatik — tiada eksport atau upload diperlukan.
+            </p>
+          </div>
+        </div>
+        <div id="syncModeNoticeManual" class="mb-4 bg-amber-50 border border-amber-300 rounded-xl p-4 flex gap-3 hidden">
           <div class="text-amber-500 text-xl leading-none shrink-0 mt-0.5">💡</div>
           <div class="w-full">
-            <p class="text-xs font-extrabold text-amber-900 mb-1">Cara Kemaskini Data untuk Semua Pengguna</p>
+            <p class="text-xs font-extrabold text-amber-900 mb-1">Mod Manual — Google Sheets Belum Dikonfigur</p>
             <p class="text-xs text-amber-800 leading-relaxed">
-              Untuk mengemaskini paparan bagi <strong>semua pengguna</strong>, pentadbir (UPLI) perlu:
+              Kemaskini hanya disimpan pada peranti ini sahaja. Untuk kongsikan dengan semua pengguna, konfigurasi Google Sheets di panel atas, atau:
             </p>
             <ol class="mt-1.5 space-y-1 text-xs text-amber-800 list-decimal list-inside">
-              <li>Kemaskini status pelajar seperti biasa melalui butang <strong>✏️ Edit</strong>.</li>
-              <li>Klik butang <strong>⬇ Eksport</strong> — fail <code class="bg-amber-100 px-1 rounded font-mono">PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027.xlsx</code> akan dimuat turun.</li>
-              <li>Muat naik (gantikan) fail tersebut ke repositori GitHub: <code class="bg-amber-100 px-1 rounded font-mono break-all">hafiyhasha-rgb/libetav</code> — gunakan nama fail yang <strong>sama persis</strong>.</li>
+              <li>Kemaskini status pelajar melalui butang <strong>✏️ Edit</strong>.</li>
+              <li>Klik <strong>⬇ Eksport Backup</strong> — muat turun fail Excel terkini.</li>
+              <li>Upload fail tersebut ke GitHub sebagai penggantian.</li>
             </ol>
-            <p class="text-[11px] text-amber-700 mt-2">⚠️ Setelah <code>DATA_URL</code> ditetapkan, dashboard akan <strong>auto-muat data terkini dari GitHub</strong> setiap kali pengguna membuka halaman ini — tanpa perlu muat naik secara manual.</p>
           </div>
         </div>
 
@@ -464,11 +498,12 @@
      ══════════════════════════════════════════════════════════ -->
 <script>
 /* ═══════════════════════════════════════════════
-   KONFIGURASI – URL DATA (GitHub Raw)
-   Tukar URL di bawah kepada pautan raw GitHub
-   fail data_li.xlsx dalam repositori projek ini.
+   KONFIGURASI – Google Sheets API
+   1. Ikut arahan dalam fail google-apps-script/Code.gs
+   2. Selepas Deploy, tampal URL Web App di sini:
    ═══════════════════════════════════════════════ */
-const DATA_URL = 'https://raw.githubusercontent.com/hafiyhasha-rgb/libetav/main/PENETAPAN%20LATIHAN%20INDUSTRI%20PELAJAR%20SESI%202%202026_2027.xlsx';
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbzrEXGzOeu0Rbx4qskgMSkDrdFPRK8fqwubkoYDTEfZMFxLH9C_O-3LBEGuM4tZdZOA/exec';
+const DATA_URL       = 'https://raw.githubusercontent.com/hafiyhasha-rgb/libetav/main/PENETAPAN%20LATIHAN%20INDUSTRI%20PELAJAR%20SESI%202%202026_2027.xlsx'; // fallback Excel (jika Sheets tidak dikonfigur)
 
 /* ═══════════════════════════════════════════════
    STATE
@@ -525,17 +560,36 @@ window.addEventListener('DOMContentLoaded', () => {
   setDateDisplay();
   loadSavedNotices();
   renderNotices();
-  fetchDataFromGitHub();          // cuba muat dari GitHub dahulu
+  updateSheetsStatusUI();   // papar status sambungan Sheets
+  fetchData();              // muat data dari Google Sheets atau Excel
   window.addEventListener('scroll', () => {
     document.getElementById('scrollTop').style.display = window.scrollY > 400 ? 'flex' : 'none';
   });
 });
 
+/* Kemas UI berdasarkan sama ada SHEETS_API_URL dikonfigur atau tidak */
+function updateSheetsStatusUI() {
+  const badge   = document.getElementById('sheetsStatusBadge');
+  const notice  = document.getElementById('syncModeNotice');
+  const noticeMn= document.getElementById('syncModeNoticeManual');
+  if (!badge) return;
+  if (SHEETS_API_URL) {
+    badge.className   = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg mb-4 bg-emerald-100 text-emerald-800';
+    badge.textContent = '🟢 Google Sheets Aktif';
+    if (notice)   notice.classList.remove('hidden');
+    if (noticeMn) noticeMn.classList.add('hidden');
+  } else {
+    badge.className   = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg mb-4 bg-amber-100 text-amber-700';
+    badge.textContent = '🟡 Belum dikonfigur (Mod Manual)';
+    if (notice)   notice.classList.add('hidden');
+    if (noticeMn) noticeMn.classList.remove('hidden');
+  }
+}
+
 /* ═══════════════════════════════════════════════
-   AUTO-FETCH DATA DARI GITHUB
+   BANNER HELPER
    ═══════════════════════════════════════════════ */
 function showFetchBanner(type, msg) {
-  // type: 'loading' | 'ok' | 'warn' | 'error'
   const banner = document.getElementById('fetchBanner');
   const inner  = document.getElementById('fetchBannerInner');
   const styles = {
@@ -547,60 +601,113 @@ function showFetchBanner(type, msg) {
   inner.className = `rounded-xl px-4 py-3 text-xs font-semibold flex items-center gap-2 ${styles[type]}`;
   inner.innerHTML = msg;
   banner.classList.remove('hidden');
-  if (type === 'ok') setTimeout(() => banner.classList.add('hidden'), 5000);
+  if (type === 'ok') setTimeout(() => banner.classList.add('hidden'), 6000);
 }
 
-async function fetchDataFromGitHub() {
-  // Jika DATA_URL adalah lalai (fail tempatan), gunakan localStorage sahaja
-  if (!DATA_URL || DATA_URL === 'data_li.xlsx' || !DATA_URL.startsWith('http')) {
-    loadSavedData();
-    renderManagementDashboard();
-    buildProgramFilter();
-    if (allStudents.length === 0) {
-      showFetchBanner('warn',
-        '⚠️ Tiada data dimuatkan. UPLI perlu menetapkan URL data GitHub dalam kod (<code>DATA_URL</code>) atau muat naik fail Excel melalui tab Admin.');
-    }
-    return;
+/* ═══════════════════════════════════════════════
+   TITIK MASUK UTAMA – Google Sheets / Excel fallback
+   ═══════════════════════════════════════════════ */
+async function fetchData() {
+  if (SHEETS_API_URL) {
+    await fetchDataFromSheets();
+  } else {
+    await fetchDataFromGitHub();
   }
+}
 
-  showFetchBanner('loading', '⏳ Memuat data terkini dari GitHub…');
+/* ═══════════════════════════════════════════════
+   FETCH DATA DARI GOOGLE SHEETS (UTAMA)
+   ═══════════════════════════════════════════════ */
+async function fetchDataFromSheets() {
+  showFetchBanner('loading', '⏳ Memuat data terkini dari Google Sheets…');
   try {
-    const res = await fetch(DATA_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const buf = await res.arrayBuffer();
-    // Reset state sebelum parse semula
-    allStudents   = [];
-    monitoringMap = {};
-    // Semak monitoring yang telah disimpan dalam localStorage (kemaskini tempatan)
-    const savedMon = localStorage.getItem('kkkt_monitoring');
-    const localMon = savedMon ? JSON.parse(savedMon) : {};
-    const wb = XLSX.read(buf, { type: 'array' });
-    parseExcelWorkbook(wb);
-    // Gabung: data monitoring dari GitHub + kemaskini tempatan (kemaskini tempatan lebih utama)
-    Object.keys(localMon).forEach(key => {
-      if (monitoringMap[key]) {
-        Object.keys(localMon[key]).forEach(field => {
-          if (localMon[key][field] !== '') monitoringMap[key][field] = localMon[key][field];
-        });
-      }
+    // Apps Script memerlukan redirect: 'follow' dan tiada custom headers (elak CORS preflight)
+    const res = await fetch(`${SHEETS_API_URL}?action=all`, {
+      method  : 'GET',
+      redirect: 'follow'
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Ralat tidak diketahui');
+
+    allStudents   = json.students   || [];
+    monitoringMap = json.monitoring || {};
+
+    // Simpan ke localStorage sebagai cache (untuk akses offline)
     saveData();
     renderManagementDashboard();
     buildProgramFilter();
     showFetchBanner('ok',
-      `✅ ${allStudents.length} rekod pelajar berjaya dimuatkan dari GitHub (data terkini).`);
+      `✅ ${allStudents.length} rekod pelajar dimuatkan dari Google Sheets (data terkini).`);
   } catch (err) {
-    // Fallback kepada localStorage jika fetch gagal
+    // Fallback: cuba localStorage
     loadSavedData();
     renderManagementDashboard();
     buildProgramFilter();
     if (allStudents.length > 0) {
       showFetchBanner('warn',
-        `⚠️ Gagal sambung ke GitHub (${err.message}). Memaparkan data terakhir yang disimpan pada peranti ini.`);
+        `⚠️ Gagal sambung ke Google Sheets (${err.message}). Memaparkan cache tempatan.`);
     } else {
       showFetchBanner('error',
-        `❌ Gagal muatkan data dari GitHub: ${err.message}. Tiada data simpanan tempatan. Sila muat naik fail Excel melalui tab Admin.`);
+        `❌ Gagal muatkan data dari Google Sheets: ${err.message}. Sila semak konfigurasi SHEETS_API_URL.`);
     }
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   FETCH DATA DARI GITHUB EXCEL (FALLBACK)
+   ═══════════════════════════════════════════════ */
+async function fetchDataFromGitHub() {
+  if (!DATA_URL || !DATA_URL.startsWith('http')) {
+    loadSavedData();
+    renderManagementDashboard();
+    buildProgramFilter();
+    if (allStudents.length === 0) {
+      showFetchBanner('warn',
+        '⚠️ Tiada data. Sila konfigurasi <code>SHEETS_API_URL</code> atau muat naik fail Excel melalui tab Admin.');
+    }
+    return;
+  }
+  showFetchBanner('loading', '⏳ Memuat data dari GitHub Excel…');
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = await res.arrayBuffer();
+    allStudents   = [];
+    monitoringMap = {};
+    const wb = XLSX.read(buf, { type: 'array' });
+    parseExcelWorkbook(wb);
+    saveData();
+    renderManagementDashboard();
+    buildProgramFilter();
+    showFetchBanner('ok', `✅ ${allStudents.length} rekod pelajar dimuatkan dari GitHub Excel.`);
+  } catch (err) {
+    loadSavedData();
+    renderManagementDashboard();
+    buildProgramFilter();
+    if (allStudents.length > 0) {
+      showFetchBanner('warn', `⚠️ Gagal sambung ke GitHub (${err.message}). Memaparkan cache tempatan.`);
+    } else {
+      showFetchBanner('error', `❌ Gagal muatkan data: ${err.message}. Sila muat naik Excel melalui tab Admin.`);
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   HANTAR KEMASKINI MONITORING KE GOOGLE SHEETS
+   ═══════════════════════════════════════════════ */
+async function pushMonitoringToSheets(noPend, monData) {
+  if (!SHEETS_API_URL) return; // tiada Sheets API, skip
+  try {
+    const adminName = document.getElementById('adminNameDisplay')?.textContent || 'Admin';
+    // Apps Script doPost: guna Content-Type text/plain untuk elak CORS preflight
+    await fetch(SHEETS_API_URL, {
+      method  : 'POST',
+      redirect: 'follow',
+      body    : JSON.stringify({ noPend: noPend, monitoring: monData, kemaskiniOleh: adminName })
+    });
+  } catch (err) {
+    console.warn('Gagal sync ke Sheets:', err.message);
   }
 }
 
@@ -637,7 +744,7 @@ function switchTab(tab) {
 }
 
 /* ═══════════════════════════════════════════════
-   LOCAL STORAGE HELPERS
+   LOCAL STORAGE HELPERS (cache sahaja)
    ═══════════════════════════════════════════════ */
 function loadSavedData() {
   try {
@@ -648,6 +755,7 @@ function loadSavedData() {
   } catch(e) {}
 }
 function saveData() {
+  // Simpan ke localStorage sebagai cache tempatan sahaja
   localStorage.setItem('kkkt_students',   JSON.stringify(allStudents));
   localStorage.setItem('kkkt_monitoring', JSON.stringify(monitoringMap));
 }
@@ -723,12 +831,15 @@ function parseExcelWorkbook(wb) {
   }
 
   // Parse individual program sheets for monitoring data
-  const programSheets = ['SAU','SKE','STP','STS','SFP','SKEcS'];
+  // 'MONITORING' sheet digunakan apabila fail dieksport semula dari dashboard ini
+  const programSheets = ['SAU','SKE','STP','STS','SFP','SKEcS','MONITORING'];
   programSheets.forEach(sheetName => {
     if (!wb.Sheets[sheetName]) return;
     const pRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
     // Header row: Bil, Nama Pelajar, No. Pendaftaran, No. Telefon, Nama Penyelia, Nama Syarikat, Alamat Syarikat, Negeri, No. Telefon, Kad Lapor, Pantau1, Pantau2, PantauPP, NamaPemantau, Pantau4, BukuLog, D1, D2
-    for (let i = 2; i < pRows.length; i++) {
+    // Sheet MONITORING (eksport dari dashboard) hanya ada 1 baris header (row 0), data mula dari row 1
+    const dataStart = sheetName === 'MONITORING' ? 1 : 2;
+    for (let i = dataStart; i < pRows.length; i++) {
       const r = pRows[i];
       const key = String(r[2] || '').trim(); // No. Pendaftaran
       if (!key) continue;
@@ -1367,7 +1478,7 @@ function onToggleChange(key) {
   }
 }
 
-function saveModalEdit() {
+async function saveModalEdit() {
   if (!_modalNoPend) return;
   if (!monitoringMap[_modalNoPend]) monitoringMap[_modalNoPend] = {};
   MONITOR_FIELDS.forEach(f => {
@@ -1379,7 +1490,6 @@ function saveModalEdit() {
       const dateEl = document.getElementById(`mfld_${f.key}_date`);
       if (cb) {
         if (cb.checked) {
-          // Store date if provided, else mark as done with √
           monitoringMap[_modalNoPend][f.key] = (dateEl && dateEl.value) ? dateEl.value : '√';
         } else {
           monitoringMap[_modalNoPend][f.key] = '';
@@ -1387,7 +1497,9 @@ function saveModalEdit() {
       }
     }
   });
+  // Simpan ke localStorage (cache) & hantar ke Google Sheets
   saveData();
+  pushMonitoringToSheets(_modalNoPend, monitoringMap[_modalNoPend]); // async, tidak perlu tunggu
   renderManagementDashboard();
   renderAdminTablePage(); // refresh badges in admin table
   const msg = document.getElementById('modalSaveMsg');
@@ -1502,7 +1614,8 @@ function exportExcel() {
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Pemantauan LI');
+  // Sheet dinamakan 'MONITORING' supaya parseExcelWorkbook boleh membacanya semula
+  XLSX.utils.book_append_sheet(wb, ws, 'MONITORING');
   XLSX.writeFile(wb, `PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027${filterProg?'_'+filterProg:''}.xlsx`);
 }
 </script>
