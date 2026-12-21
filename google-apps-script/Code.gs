@@ -21,8 +21,9 @@
  *   Alamat | Negeri | TelSyarikat | Kategori | Bidang
  */
 
-var SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
-var MON_SHEET_NAME = 'MONITORING';
+var SPREADSHEET_ID  = SpreadsheetApp.getActiveSpreadsheet().getId();
+var MON_SHEET_NAME  = 'MONITORING';
+var NOT_SHEET_NAME  = 'NOTICES';
 
 // GET - baca semua data
 function doGet(e) {
@@ -33,20 +34,36 @@ function doGet(e) {
     if (action === 'monitoring') {
       return jsonResponse({ ok: true, data: getMonitoringData(ss) });
     }
+    if (action === 'notices') {
+      return jsonResponse({ ok: true, data: getNoticesData(ss) });
+    }
 
+    // Default: kembalikan students + monitoring + notices sekaligus
     var students   = getMasterData(ss);
     var monitoring = getMonitoringData(ss);
-    return jsonResponse({ ok: true, students: students, monitoring: monitoring });
+    var notices    = getNoticesData(ss);
+    return jsonResponse({ ok: true, students: students, monitoring: monitoring, notices: notices });
 
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
   }
 }
 
-// POST - kemaskini monitoring
+// POST - kemaskini monitoring ATAU notis
 function doPost(e) {
   try {
-    var payload       = JSON.parse(e.postData.contents);
+    var payload = JSON.parse(e.postData.contents);
+    var ss      = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+    // Routing berdasarkan type dalam payload
+    if (payload.type === 'notice_add') {
+      return handleNoticeAdd(ss, payload);
+    }
+    if (payload.type === 'notice_delete') {
+      return handleNoticeDelete(ss, payload);
+    }
+
+    // Default: kemaskini monitoring
     var noPend        = payload.noPend;
     var monitoring    = payload.monitoring;
     var kemaskiniOleh = payload.kemaskiniOleh;
@@ -55,7 +72,6 @@ function doPost(e) {
       return jsonResponse({ ok: false, error: 'Parameter tidak lengkap.' });
     }
 
-    var ss     = SpreadsheetApp.openById(SPREADSHEET_ID);
     var mon    = getOrCreateMonSheet(ss);
     var data   = mon.getDataRange().getValues();
     var rowIdx = -1;
@@ -96,6 +112,70 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
   }
+}
+
+// Tambah notis baru ke sheet NOTICES
+function handleNoticeAdd(ss, payload) {
+  var sheet = getOrCreateNoticesSheet(ss);
+  var now   = new Date().toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
+  sheet.appendRow([
+    payload.id    || String(Date.now()),
+    payload.cat   || 'MAKLUMAN',
+    payload.title || '',
+    payload.date  || '',
+    payload.desc  || '',
+    now
+  ]);
+  SpreadsheetApp.flush();
+  return jsonResponse({ ok: true, message: 'Notis ditambah.' });
+}
+
+// Padam notis dari sheet NOTICES
+function handleNoticeDelete(ss, payload) {
+  var sheet  = ss.getSheetByName(NOT_SHEET_NAME);
+  if (!sheet) return jsonResponse({ ok: true, message: 'Tiada notis.' });
+  var rows   = sheet.getDataRange().getValues();
+  var target = String(payload.id);
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === target) {
+      sheet.deleteRow(i + 1);
+      SpreadsheetApp.flush();
+      return jsonResponse({ ok: true, message: 'Notis dipadam.' });
+    }
+  }
+  return jsonResponse({ ok: false, error: 'Notis tidak dijumpai.' });
+}
+
+// Baca semua notis dari sheet NOTICES
+function getNoticesData(ss) {
+  var sheet = ss.getSheetByName(NOT_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  var rows    = sheet.getDataRange().getValues();
+  var notices = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[0]) continue;
+    notices.push({
+      id   : String(r[0]),
+      cat  : String(r[1] || 'MAKLUMAN'),
+      title: String(r[2] || ''),
+      date : String(r[3] || ''),
+      desc : String(r[4] || '')
+    });
+  }
+  return notices;
+}
+
+// Dapatkan atau cipta sheet NOTICES
+function getOrCreateNoticesSheet(ss) {
+  var sheet = ss.getSheetByName(NOT_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(NOT_SHEET_NAME);
+    sheet.appendRow(['id','cat','title','date','desc','tarikhCipta']);
+    sheet.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#1e3a5f').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
 }
 
 // Baca data pelajar - sokong FORMAT A (Pemantauan LI) dan FORMAT B (MASTER)

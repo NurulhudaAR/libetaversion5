@@ -135,7 +135,7 @@
     <!-- Penapis Unit / Program -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h3 class="text-sm font-extrabold text-slate-900">🏛️ Pemantauan Kemajuan Pengurusan &amp; Ketua Program (KP)</h3>
+        <h3 class="text-sm font-extrabold text-slate-900">🏛️ Pemantauan Kemajuan Pengurusan &amp; Ketua Program (KPro)</h3>
         <p class="text-xs text-slate-500">Pilih unit/program untuk melihat prestasi terperinci atau keseluruhan kolej.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -213,39 +213,6 @@
       </div>
     </div>
 
-    <!-- Jadual Pelajar (Baca Sahaja) -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h3 class="text-sm font-extrabold text-slate-800">🧑‍🎓 Senarai Pelajar Latihan Industri Sesi 2 2026/2027</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Paparan status terkini. Kemaskini rekod melalui tab <strong>Pensyarah / PHLIP / PPIA</strong>.</p>
-        </div>
-        <span class="text-[11px] bg-slate-100 text-slate-500 px-3 py-1.5 rounded-lg font-semibold select-none">👁 Baca Sahaja</span>
-      </div>
-      <div class="overflow-x-auto rounded-xl border border-slate-100">
-        <table class="w-full text-xs">
-          <thead class="bg-slate-800 text-white sticky top-0">
-            <tr>
-              <th class="px-3 py-3 text-left font-bold">Bil</th>
-              <th class="px-3 py-3 text-left font-bold">Nama Pelajar</th>
-              <th class="px-3 py-3 text-left font-bold">No. Daftar</th>
-              <th class="px-3 py-3 text-left font-bold">Program</th>
-              <th class="px-3 py-3 text-left font-bold">Syarikat</th>
-              <th class="px-3 py-3 text-center font-bold">Negeri</th>
-              <th class="px-3 py-3 text-center font-bold">Kategori</th>
-              <th class="px-3 py-3 text-center font-bold">Kad Lapor</th>
-              <th class="px-3 py-3 text-center font-bold">Pantau PP</th>
-              <th class="px-3 py-3 text-center font-bold">Buku Log</th>
-              <th class="px-3 py-3 text-center font-bold">D1</th>
-              <th class="px-3 py-3 text-center font-bold">D2</th>
-            </tr>
-          </thead>
-          <tbody id="mainTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-        <p id="tableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
-      </div>
-      <div id="tablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
-    </div>
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
@@ -282,7 +249,6 @@
           Log Masuk
         </button>
         <p id="loginError" class="text-red-600 text-xs text-center hidden">Nama pengguna atau kata laluan tidak tepat.</p>
-        <p class="text-[11px] text-slate-400 text-center">Kata laluan lalai: <strong>admin123</strong> (tukar selepas log masuk)</p>
       </div>
     </div>
 
@@ -428,13 +394,26 @@
       </div>
 
       <!-- Tukar Kata Laluan -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 max-w-md">
-        <h3 class="text-sm font-extrabold text-slate-900 mb-3">🔑 Tukar Kata Laluan Admin</h3>
-        <div class="space-y-3">
-          <input type="password" id="newPass1" placeholder="Kata laluan baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
-          <input type="password" id="newPass2" placeholder="Ulang kata laluan baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
-          <button onclick="tukarPassword()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2 rounded-xl text-sm transition">Simpan Kata Laluan Baharu</button>
-          <p id="passMsg" class="text-xs"></p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+        <!-- Tukar Kata Laluan Admin -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">🔑 Tukar Kata Laluan Admin</h3>
+          <div class="space-y-3">
+            <input type="password" id="newPass1" placeholder="Kata laluan baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
+            <input type="password" id="newPass2" placeholder="Ulang kata laluan baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
+            <button onclick="tukarPassword()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2 rounded-xl text-sm transition">Simpan Kata Laluan Baharu</button>
+            <p id="passMsg" class="text-xs"></p>
+          </div>
+        </div>
+        <!-- Tukar PIN Pengurusan -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">🔒 Tukar PIN Pengurusan / KP</h3>
+          <div class="space-y-3">
+            <input type="password" id="newPin1" placeholder="PIN baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
+            <input type="password" id="newPin2" placeholder="Ulang PIN baharu" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm bg-slate-50" />
+            <button onclick="tukarPin()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2 rounded-xl text-sm transition">Simpan PIN Baharu</button>
+            <p id="pinMsg" class="text-xs"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -457,7 +436,6 @@
       <button onclick="closePinGate()" class="flex-1 border border-slate-300 text-slate-700 font-bold text-sm py-2.5 rounded-xl hover:bg-slate-50 transition">Batal</button>
       <button onclick="submitPin()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm py-2.5 rounded-xl transition">Masuk</button>
     </div>
-    <p class="text-[11px] text-slate-400 mt-4">PIN lalai: <strong>KP2027</strong> — tukar dalam panel Admin</p>
   </div>
 </div>
 
@@ -502,7 +480,7 @@
    1. Ikut arahan dalam fail google-apps-script/Code.gs
    2. Selepas Deploy, tampal URL Web App di sini:
    ═══════════════════════════════════════════════ */
-const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbzrEXGzOeu0Rbx4qskgMSkDrdFPRK8fqwubkoYDTEfZMFxLH9C_O-3LBEGuM4tZdZOA/exec';
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbz1PM43EZLn2F1yQf3xUtzIFek0Fpf9LPuumjHZMJFYOztvvjKQulXBVpWkD4PHs1WY/exec';
 const DATA_URL       = 'https://raw.githubusercontent.com/hafiyhasha-rgb/libetav/main/PENETAPAN%20LATIHAN%20INDUSTRI%20PELAJAR%20SESI%202%202026_2027.xlsx'; // fallback Excel (jika Sheets tidak dikonfigur)
 
 /* ═══════════════════════════════════════════════
@@ -511,12 +489,12 @@ const DATA_URL       = 'https://raw.githubusercontent.com/hafiyhasha-rgb/libetav
 let allStudents   = [];   // array of student objects from MASTER
 let monitoringMap = {};   // { regNo: { kad, pantau1, pantau2, pantauPP, pemantauNama, pantau4, bukuLog, d1, d2 } }
 let notices       = [];
-let isAdmin       = false;
-let adminPassword = localStorage.getItem('kkkt_admin_pass') || 'admin123';
+let isAdmin          = false;
+let adminPassword    = localStorage.getItem('kkkt_admin_pass') || 'admin123';
+let kpPin            = localStorage.getItem('kkkt_kp_pin') || 'KP2027';
+let pinUnlocked      = false;   // true selepas PIN pengurusan berjaya disahkan
+let _pendingPinTab   = '';      // tab yang menunggu pengesahan PIN
 let chartProgram, chartNegeri, chartKategori;
-let currentPage = 1;
-const PAGE_SIZE = 50;
-let filteredRows = [];
 
 /* ═══════════════════════════════════════════════
    PROGRAM CODE → FULL NAME MAP
@@ -525,18 +503,18 @@ let filteredRows = [];
 const PROGRAM_NAMES = {
   'SAU'  : 'Sijil Teknologi Automotif',
   'SKE'  : 'Sijil Teknologi Elektrik',
-  'STP'  : 'Sijil Teknologi Penyejukan & Penyamanan Udara',
+  'STP'  : 'Sijil Teknologi Pembinaan Bangunan',
   'STS'  : 'Sijil Teknologi Senibina',
   'SFP'  : 'Sijil Fesyen & Pakaian',
   'SKEcS': 'Sijil Teknologi Elektrik (Caw. Setiu)'
 };
 
 // Extract program sheet code from reg no prefix mapping
-// T01=KKKT Utama, T41=Caw. Hulu Terengganu, T31=Caw. ?, T51=Caw. Setiu
+// T01=KKKT Utama, T41=Caw. Hulu Terengganu, T31=Caw. Kuala Nerus, T51=Caw. Setiu
 const PREFIX_CAMPUS = {
   'T01': 'KKKT Utama',
   'T41': 'KKKT Caw. Hulu Terengganu',
-  'T31': 'KKKT Caw. Setiu',
+  'T31': 'KKKT Caw. Kuala Nerus',
   'T51': 'KKKT Caw. Setiu'
 };
 function getProgramCode(regNo) {
@@ -632,6 +610,11 @@ async function fetchDataFromSheets() {
 
     allStudents   = json.students   || [];
     monitoringMap = json.monitoring || {};
+    // Notis dari Sheets menggantikan localStorage
+    if (json.notices) {
+      notices = json.notices;
+      saveNotices();
+    }
 
     // Simpan ke localStorage sebagai cache (untuk akses offline)
     saveData();
@@ -734,6 +717,11 @@ function changeLogo(e) {
    TAB SWITCHING
    ═══════════════════════════════════════════════ */
 function switchTab(tab) {
+  // Tab pengurusan memerlukan PIN kecuali sudah dibenarkan
+  if (tab === 'pengurusan' && !pinUnlocked) {
+    openPinGate(tab);
+    return;
+  }
   ['pengurusan','pelajar','admin'].forEach(t => {
     document.getElementById('view-'+t).classList.toggle('hidden', t !== tab);
     const btn = document.getElementById('tab-'+t);
@@ -742,6 +730,45 @@ function switchTab(tab) {
       : 'tab-inactive text-xs px-3.5 py-2.5 rounded-xl transition';
   });
 }
+
+/* ═══════════════════════════════════════════════
+   PIN GATE – Pengurusan / KP
+   ═══════════════════════════════════════════════ */
+function openPinGate(tab) {
+  _pendingPinTab = tab;
+  const labels = { pengurusan: 'Pengurusan & Ketua Program' };
+  document.getElementById('pinGateTabLabel').textContent = labels[tab] || tab;
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinError').classList.add('hidden');
+  document.getElementById('pinGate').classList.add('open');
+  setTimeout(() => document.getElementById('pinInput').focus(), 100);
+}
+
+function submitPin() {
+  const entered = document.getElementById('pinInput').value.trim();
+  if (entered === kpPin) {
+    pinUnlocked = true;
+    document.getElementById('pinGate').classList.remove('open');
+    switchTab(_pendingPinTab);
+    _pendingPinTab = '';
+  } else {
+    document.getElementById('pinError').classList.remove('hidden');
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinInput').focus();
+  }
+}
+
+function closePinGate() {
+  document.getElementById('pinGate').classList.remove('open');
+  _pendingPinTab = '';
+}
+
+// Tutup pinGate jika klik luar kotak
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('pinGate').addEventListener('click', function(e) {
+    if (e.target === this) closePinGate();
+  });
+});
 
 /* ═══════════════════════════════════════════════
    LOCAL STORAGE HELPERS (cache sahaja)
@@ -951,7 +978,6 @@ function renderManagementDashboard() {
 
   renderCharts(students);
   renderProgramSummary();
-  renderMainTable(students);
 }
 
 /* ═══════════════════════════════════════════════
@@ -1047,7 +1073,11 @@ function renderProgramSummary() {
     const bar = pct => `<div class="flex items-center gap-1.5">
       <div class="flex-1 bg-slate-200 rounded-full h-1.5"><div class="h-1.5 rounded-full ${pct>=80?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
       <span class="w-7 text-right font-bold ${pct>=80?'text-green-700':pct>=50?'text-yellow-700':'text-red-600'}">${pct}%</span></div>`;
-    const shortName = p.replace('SIJIL TEKNOLOGI ','STP: ').replace('SIJIL ','');
+    // Reverse-lookup kod program dari PROGRAM_NAMES
+    const progCode = Object.entries(PROGRAM_NAMES).find(([,v]) => v.toUpperCase() === p.toUpperCase());
+    const shortName = progCode
+      ? `${progCode[0]}: ${p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'')}`
+      : p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'');
     return `<tr>
       <td class="px-3 py-2 font-semibold text-slate-800">${shortName}</td>
       <td class="px-3 py-2 text-center font-bold text-slate-900">${g.total}</td>
@@ -1061,99 +1091,6 @@ function renderProgramSummary() {
 /* ═══════════════════════════════════════════════
    MAIN TABLE
    ═══════════════════════════════════════════════ */
-function renderMainTable(students) {
-  students = students || allStudents;
-  filteredRows = students;
-  currentPage = 1;
-  renderTablePage();
-}
-
-function filterTable() {
-  const q      = '';   // pengurusan table has no search box now
-  const status = '';   // no status filter in pengurusan
-  const filterProg = document.getElementById('kpUnitFilter').value;
-  let students = filterProg ? allStudents.filter(s => {
-    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
-    return (s.program + campus) === filterProg;
-  }) : allStudents;
-
-  filteredRows = students.filter(s => {
-    const m = monitoringMap[s.noPend] || {};
-    const matchText = !q ||
-      s.nama.toLowerCase().includes(q) ||
-      s.noPend.toLowerCase().includes(q) ||
-      (s.namaSyarikat||'').toLowerCase().includes(q) ||
-      (s.negeri||'').toLowerCase().includes(q);
-    let matchStatus = true;
-    if (status === 'selesai') matchStatus = isDone(m.kad) && isDone(m.pantauPP) && isDone(m.bukuLog) && isDone(m.d1) && isDone(m.d2);
-    if (status === 'belum')   matchStatus = !isDone(m.kad) && !isDone(m.pantauPP) && !isDone(m.bukuLog);
-    if (status === 'proses')  matchStatus = (isDone(m.kad) || isDone(m.pantauPP) || isDone(m.bukuLog)) && !(isDone(m.kad) && isDone(m.pantauPP) && isDone(m.bukuLog) && isDone(m.d1) && isDone(m.d2));
-    return matchText && matchStatus;
-  });
-  currentPage = 1;
-  renderTablePage();
-}
-
-function renderTablePage() {
-  const tbody  = document.getElementById('mainTableBody');
-  const empty  = document.getElementById('tableEmpty');
-  const pagDiv = document.getElementById('tablePagination');
-
-  if (!filteredRows.length) {
-    tbody.innerHTML = '';
-    empty.classList.remove('hidden');
-    pagDiv.innerHTML = '';
-    return;
-  }
-  empty.classList.add('hidden');
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const slice = filteredRows.slice(start, start + PAGE_SIZE);
-
-  tbody.innerHTML = slice.map((s, idx) => {
-    const m   = monitoringMap[s.noPend] || {};
-    const kat = s.kategori.replace('Syarikat / Firma ','').replace('Jabatan Kerajaan','Kerajaan');
-    const katColor = kat === 'Tempatan' ? 'bg-blue-50 text-blue-800' :
-                     kat === 'Multinasional' ? 'bg-purple-50 text-purple-800' :
-                     kat === 'Kerajaan' ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-700';
-    return `<tr class="border-b border-slate-100 hover:bg-slate-50">
-      <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
-      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
-        ${s.nama}<br/><span class="text-[10px] text-slate-400 font-normal">${s.noPend}</span>
-      </td>
-      <td class="px-3 py-2 text-slate-500 text-[11px]">${s.noPend}</td>
-      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[120px] leading-tight">
-        ${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}
-        ${s.institusi && s.institusi.includes('CAW') ? `<br/><span class="text-[9px] text-indigo-600 font-semibold bg-indigo-50 px-1 rounded">${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU','KKKT').replace('KOLEJ KOMUNITI KUALA TERENGGANU ','KKKT ')}</span>` : ''}
-      </td>
-      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[160px] leading-tight">${s.namaSyarikat||'–'}</td>
-      <td class="px-3 py-2 text-center text-[11px] text-slate-600">${s.negeri||'–'}</td>
-      <td class="px-3 py-2 text-center"><span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${katColor}">${kat||'–'}</span></td>
-      <td class="px-3 py-2 text-center">${statusBadge(m.kad)}</td>
-      <td class="px-3 py-2 text-center">${statusBadge(m.pantauPP)}</td>
-      <td class="px-3 py-2 text-center">${statusBadge(m.bukuLog)}</td>
-      <td class="px-3 py-2 text-center">${statusBadge(m.d1)}</td>
-      <td class="px-3 py-2 text-center">${statusBadge(m.d2)}</td>
-    </tr>`;
-  }).join('');
-
-  const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
-  pagDiv.innerHTML = `
-    <span>Papar ${start+1}–${Math.min(start+PAGE_SIZE, filteredRows.length)} daripada ${filteredRows.length} pelajar</span>
-    <div class="flex gap-1">
-      <button onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
-      ${Array.from({length:totalPages},(_, i)=>`<button onclick="goPage(${i+1})" class="px-2.5 py-1 rounded-lg border ${currentPage===i+1?'border-blue-600 bg-blue-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
-      <button onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
-    </div>`;
-}
-
-function goPage(p) {
-  const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
-  if (p < 1 || p > totalPages) return;
-  currentPage = p;
-  renderTablePage();
-  document.getElementById('mainTableBody').closest('.overflow-x-auto').scrollIntoView({behavior:'smooth', block:'nearest'});
-}
-
 /* ═══════════════════════════════════════════════
    ADMIN TABLE – senarai penuh dengan butang Edit
    ═══════════════════════════════════════════════ */
@@ -1358,6 +1295,7 @@ function adminLogin() {
 
 function adminLogout() {
   isAdmin = false;
+  pinUnlocked = false;  // reset PIN session on logout
   document.getElementById('adminPanel').classList.add('hidden');
   document.getElementById('adminLoginPanel').classList.remove('hidden');
   document.getElementById('adminUser').value = '';
@@ -1547,27 +1485,63 @@ function tukarPassword() {
   document.getElementById('newPass2').value = '';
 }
 
+function tukarPin() {
+  const p1  = document.getElementById('newPin1').value.trim();
+  const p2  = document.getElementById('newPin2').value.trim();
+  const msg = document.getElementById('pinMsg');
+  if (!p1 || p1 !== p2) { msg.textContent = '❌ PIN tidak sepadan.'; msg.className = 'text-xs text-red-600'; return; }
+  if (p1.length < 4) { msg.textContent = '❌ PIN mestilah sekurang-kurangnya 4 aksara.'; msg.className = 'text-xs text-red-600'; return; }
+  kpPin = p1;
+  pinUnlocked = false; // require re-entry with new PIN
+  localStorage.setItem('kkkt_kp_pin', p1);
+  msg.textContent = '✅ PIN berjaya ditukar.';
+  msg.className = 'text-xs text-emerald-700';
+  document.getElementById('newPin1').value = '';
+  document.getElementById('newPin2').value = '';
+}
+
 /* ═══════════════════════════════════════════════
    PEMAKLUMAN
    ═══════════════════════════════════════════════ */
-function addNotice() {
+async function addNotice() {
   const cat   = document.getElementById('noticeCategory').value;
   const title = document.getElementById('noticeTitle').value.trim();
   const date  = document.getElementById('noticeDate').value;
   const desc  = document.getElementById('noticeDesc').value.trim();
   if (!title) { alert('Sila isi tajuk hebahan.'); return; }
-  notices.push({ cat, title, date, desc, id: Date.now() });
+  const newNotice = { id: String(Date.now()), cat, title, date, desc };
+  notices.push(newNotice);
   saveNotices();
   renderNotices();
   document.getElementById('noticeTitle').value = '';
-  document.getElementById('noticeDate').value = '';
-  document.getElementById('noticeDesc').value = '';
+  document.getElementById('noticeDate').value  = '';
+  document.getElementById('noticeDesc').value  = '';
+  // Sync ke Google Sheets
+  if (SHEETS_API_URL) {
+    try {
+      await fetch(SHEETS_API_URL, {
+        method  : 'POST',
+        redirect: 'follow',
+        body    : JSON.stringify({ type: 'notice_add', id: newNotice.id, cat, title, date, desc })
+      });
+    } catch(e) { console.warn('Gagal sync notis ke Sheets:', e.message); }
+  }
 }
 
-function deleteNotice(id) {
-  notices = notices.filter(n => n.id !== id);
+async function deleteNotice(id) {
+  notices = notices.filter(n => String(n.id) !== String(id));
   saveNotices();
   renderNotices();
+  // Sync ke Google Sheets
+  if (SHEETS_API_URL) {
+    try {
+      await fetch(SHEETS_API_URL, {
+        method  : 'POST',
+        redirect: 'follow',
+        body    : JSON.stringify({ type: 'notice_delete', id: String(id) })
+      });
+    } catch(e) { console.warn('Gagal padam notis dari Sheets:', e.message); }
+  }
 }
 
 function renderNotices() {
