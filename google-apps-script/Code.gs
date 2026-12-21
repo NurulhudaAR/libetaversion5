@@ -38,11 +38,19 @@ function doGet(e) {
       return jsonResponse({ ok: true, data: getNoticesData(ss) });
     }
 
-    // Default: kembalikan students + monitoring + notices sekaligus
-    var students   = getMasterData(ss);
-    var monitoring = getMonitoringData(ss);
-    var notices    = getNoticesData(ss);
-    return jsonResponse({ ok: true, students: students, monitoring: monitoring, notices: notices });
+    // Default: kembalikan students + monitoring + notices + sem3 sekaligus
+    var students      = getMasterData(ss);
+    var monitoring    = getMonitoringData(ss);
+    var notices       = getNoticesData(ss);
+    var sem3          = getSem3Data(ss);
+    return jsonResponse({
+      ok             : true,
+      students       : students,
+      monitoring     : monitoring,
+      notices        : notices,
+      sem3Students   : sem3.students,
+      sem3Monitoring : sem3.map
+    });
 
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
@@ -56,12 +64,9 @@ function doPost(e) {
     var ss      = SpreadsheetApp.openById(SPREADSHEET_ID);
 
     // Routing berdasarkan type dalam payload
-    if (payload.type === 'notice_add') {
-      return handleNoticeAdd(ss, payload);
-    }
-    if (payload.type === 'notice_delete') {
-      return handleNoticeDelete(ss, payload);
-    }
+    if (payload.type === 'notice_add')    return handleNoticeAdd(ss, payload);
+    if (payload.type === 'notice_delete') return handleNoticeDelete(ss, payload);
+    if (payload.type === 'sem3_update')   return handleSem3Update(ss, payload);
 
     // Default: kemaskini monitoring
     var noPend        = payload.noPend;
@@ -331,6 +336,72 @@ function updatePemantauanLIRow(ss, noPend, monitoring) {
       return;
     }
   }
+}
+
+/* ═══════════════════════════════════════════════
+   PRA-LI SEM 3 – BACA & KEMASKINI sheet data_sem3
+   Struktur tetap (fixed-index, baris 1=tajuk kosong, baris 2=header, data mula baris 3):
+     A(0) kosong | B(1) No.KP (abaikan) | C(2) Nama | D(3) Program
+     E(4) No.Pendaftaran | F(5) Telefon | G(6) Emel
+     H(7) Taklimat 1 | I(8) Taklimat 2 | J(9) BJPLI
+   ═══════════════════════════════════════════════ */
+var SEM3_SHEET_NAME = 'data_sem3';
+
+function getSem3Data(ss) {
+  var sheet = ss.getSheetByName(SEM3_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 3) return { students: [], map: {} };
+
+  var rows     = sheet.getDataRange().getValues();
+  var students = [];
+  var map      = {};
+
+  // Data bermula indeks 2 (baris ke-3, 0-based)
+  for (var i = 2; i < rows.length; i++) {
+    var r      = rows[i];
+    var noPend = String(r[4] || '').trim();
+    var nama   = String(r[2] || '').trim();
+    if (!noPend || !nama) continue;
+
+    // Tambah sifar hadapan jika nombor telefon hilang '0' akibat format nombor Sheets
+    var tel = String(r[5] || '').trim();
+    if (tel && !/^0/.test(tel) && tel.length >= 9) tel = '0' + tel;
+
+    students.push({
+      nama   : nama,
+      program: String(r[3] || '').trim(),
+      noPend : noPend,
+      tel    : tel,
+      emel   : String(r[6] || '').trim()
+      // No.KP (r[1]) sengaja tidak dihantar atas faktor privasi
+    });
+
+    map[noPend] = {
+      taklimat1 : String(r[7] || '').trim(),
+      taklimat2 : String(r[8] || '').trim(),
+      bjpli     : String(r[9] || '').trim()
+    };
+  }
+  return { students: students, map: map };
+}
+
+function handleSem3Update(ss, payload) {
+  var sheet = ss.getSheetByName(SEM3_SHEET_NAME);
+  if (!sheet) return jsonResponse({ ok: false, error: 'Sheet data_sem3 tidak dijumpai.' });
+
+  var noPend = String(payload.noPend || '').trim();
+  var sem3   = payload.sem3 || {};
+  var rows   = sheet.getDataRange().getValues();
+
+  for (var i = 2; i < rows.length; i++) {
+    if (String(rows[i][4] || '').trim() !== noPend) continue;
+    var rowNum = i + 1;  // 1-based
+    sheet.getRange(rowNum, 8).setValue(sem3.taklimat1 || '');   // kolum H
+    sheet.getRange(rowNum, 9).setValue(sem3.taklimat2 || '');   // kolum I
+    sheet.getRange(rowNum, 10).setValue(sem3.bjpli    || '');   // kolum J
+    SpreadsheetApp.flush();
+    return jsonResponse({ ok: true });
+  }
+  return jsonResponse({ ok: false, error: 'Pelajar tidak dijumpai dalam data_sem3.' });
 }
 
 // Dapatkan atau cipta sheet MONITORING

@@ -132,6 +132,21 @@
        ══════════════════════════════════════════════════════════ -->
   <div id="view-pengurusan" class="hidden space-y-6">
 
+    <!-- Suis Kohort -->
+    <div class="flex gap-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+      <button id="cohortBtnLi" onclick="setCohort('li')"
+              class="flex-1 text-xs font-bold py-2 px-4 rounded-xl bg-blue-900 text-white transition">
+        🏢 Pelajar LI Aktif
+      </button>
+      <button id="cohortBtnSem3" onclick="setCohort('sem3')"
+              class="flex-1 text-xs font-bold py-2 px-4 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+        🎓 Pra-LI (Sem 3)
+      </button>
+    </div>
+
+    <!-- LI Aktif view -->
+    <div id="cohortViewLi">
+
     <!-- Penapis Unit / Program -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
@@ -213,6 +228,42 @@
       </div>
     </div>
 
+    </div><!-- /cohortViewLi -->
+
+    <!-- Sem3 KPI view (hidden by default) -->
+    <div id="cohortViewSem3" class="hidden space-y-4">
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-blue-500 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Taklimat LI 1</p>
+          <p id="mgmtSem3KpiT1" class="text-3xl font-extrabold text-blue-600 mt-1">–</p>
+          <p id="mgmtSem3KpiT1Sub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+        </div>
+        <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-indigo-500 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Taklimat LI 2</p>
+          <p id="mgmtSem3KpiT2" class="text-3xl font-extrabold text-indigo-600 mt-1">–</p>
+          <p id="mgmtSem3KpiT2Sub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+        </div>
+        <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-emerald-500 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">BJPLI</p>
+          <p id="mgmtSem3KpiBj" class="text-3xl font-extrabold text-emerald-700 mt-1">–</p>
+          <p id="mgmtSem3KpiBjSub" class="text-[11px] text-slate-500 mt-1">0 / 0 pelajar</p>
+        </div>
+      </section>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-800 mb-3">📋 Status Pra-LI Mengikut Program</h3>
+        <div class="overflow-x-auto"><table class="w-full text-xs">
+          <thead><tr class="bg-slate-100 text-slate-700">
+            <th class="text-left px-3 py-2 rounded-l-lg font-bold">Program</th>
+            <th class="px-3 py-2 font-bold text-center">Pelajar</th>
+            <th class="px-3 py-2 font-bold text-center">Taklimat 1</th>
+            <th class="px-3 py-2 font-bold text-center">Taklimat 2</th>
+            <th class="px-3 py-2 font-bold text-center rounded-r-lg">BJPLI</th>
+          </tr></thead>
+          <tbody id="tbodySem3Summary"></tbody>
+        </table></div>
+      </div>
+    </div><!-- /cohortViewSem3 -->
+
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
@@ -230,6 +281,20 @@
         </button>
       </div>
       <div id="pelajarResult" class="mt-6"></div>
+    </div>
+                                                                                                                                                
+    <!-- Rujukan Pelajar -->
+    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-extrabold text-blue-900 uppercase tracking-wide mb-1">📂 Rujukan Pelajar</p>
+        <p class="text-sm font-bold text-blue-950">Contoh Laporan Harian &amp; Laporan Akhir</p>
+        <p class="text-xs text-blue-700 mt-0.5">Rujuk templat dan contoh laporan LI yang telah disediakan oleh UPLI. Dokumen ini adalah untuk paparan sahaja (view only) dan tidak boleh dimuat turun.</p>
+      </div>
+      <a href="https://kkktuedumy-my.sharepoint.com/:f:/g/personal/nurul_huda_kkktu_edu_my/IgD01dqTAHTSR4AwVkJdZmCBASrkugSd1t49mm3XGOi55nw?e=xUWOmL"
+         target="_blank" rel="noopener noreferrer"
+         class="shrink-0 inline-flex items-center gap-2 bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition">
+        🔗 Buka Folder SharePoint
+      </a>
     </div>
   </div>
 
@@ -261,6 +326,18 @@
         </div>
         <button onclick="adminLogout()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
           Log Keluar
+        </button>
+      </div>
+
+      <!-- Suis Kohort Admin -->
+      <div class="flex gap-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+        <button id="adminCohortBtnLi" onclick="setCohort('li')"
+                class="flex-1 text-xs font-bold py-2 px-4 rounded-xl bg-blue-900 text-white transition">
+          🏢 Pelajar LI Aktif
+        </button>
+        <button id="adminCohortBtnSem3" onclick="setCohort('sem3')"
+                class="flex-1 text-xs font-bold py-2 px-4 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          🎓 Pra-LI (Sem 3)
         </button>
       </div>
 
@@ -358,28 +435,54 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-100">
-          <table class="w-full text-xs">
-            <thead class="bg-blue-900 text-white sticky top-0">
-              <tr>
-                <th class="px-3 py-3 text-left font-bold">Bil</th>
-                <th class="px-3 py-3 text-left font-bold">Nama Pelajar</th>
-                <th class="px-3 py-3 text-left font-bold">No. Daftar</th>
-                <th class="px-3 py-3 text-left font-bold">Program</th>
-                <th class="px-3 py-3 text-left font-bold">Syarikat</th>
-                <th class="px-3 py-3 text-center font-bold">Kad Lapor</th>
-                <th class="px-3 py-3 text-center font-bold">Pantau PP</th>
-                <th class="px-3 py-3 text-center font-bold">Buku Log</th>
-                <th class="px-3 py-3 text-center font-bold">D1</th>
-                <th class="px-3 py-3 text-center font-bold">D2</th>
-                <th class="px-3 py-3 text-center font-bold">Kemaskini</th>
-              </tr>
-            </thead>
-            <tbody id="adminTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-          <p id="adminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
+        <!-- LI Aktif admin table -->
+        <div id="adminTableLi">
+          <div class="overflow-x-auto rounded-xl border border-slate-100">
+            <table class="w-full text-xs">
+              <thead class="bg-blue-900 text-white sticky top-0">
+                <tr>
+                  <th class="px-3 py-3 text-left font-bold">Bil</th>
+                  <th class="px-3 py-3 text-left font-bold">Nama Pelajar</th>
+                  <th class="px-3 py-3 text-left font-bold">No. Daftar</th>
+                  <th class="px-3 py-3 text-left font-bold">Program</th>
+                  <th class="px-3 py-3 text-left font-bold">Syarikat</th>
+                  <th class="px-3 py-3 text-center font-bold">Kad Lapor</th>
+                  <th class="px-3 py-3 text-center font-bold">Pantau PP</th>
+                  <th class="px-3 py-3 text-center font-bold">Buku Log</th>
+                  <th class="px-3 py-3 text-center font-bold">D1</th>
+                  <th class="px-3 py-3 text-center font-bold">D2</th>
+                  <th class="px-3 py-3 text-center font-bold">Kemaskini</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+            <p id="adminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
+          </div>
+          <div id="adminTablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
         </div>
-        <div id="adminTablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
+
+        <!-- Pra-LI Sem3 admin table -->
+        <div id="adminTableSem3" class="hidden">
+          <div class="overflow-x-auto rounded-xl border border-slate-100">
+            <table class="w-full text-xs">
+              <thead class="bg-indigo-800 text-white sticky top-0">
+                <tr>
+                  <th class="px-3 py-3 text-left font-bold">Bil</th>
+                  <th class="px-3 py-3 text-left font-bold">Nama Pelajar</th>
+                  <th class="px-3 py-3 text-left font-bold">No. Daftar</th>
+                  <th class="px-3 py-3 text-left font-bold">Program</th>
+                  <th class="px-3 py-3 text-center font-bold">Taklimat 1</th>
+                  <th class="px-3 py-3 text-center font-bold">Taklimat 2</th>
+                  <th class="px-3 py-3 text-center font-bold">BJPLI</th>
+                  <th class="px-3 py-3 text-center font-bold">Kemaskini</th>
+                </tr>
+              </thead>
+              <tbody id="sem3AdminTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+            <p id="sem3AdminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data Pra-LI Sem 3.</p>
+          </div>
+          <div id="sem3AdminTablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
+        </div>
       </div>
 
       <!-- Cari Pantas (quick search, still useful for direct lookup) -->
@@ -486,15 +589,32 @@ const DATA_URL       = 'https://raw.githubusercontent.com/hafiyhasha-rgb/libetav
 /* ═══════════════════════════════════════════════
    STATE
    ═══════════════════════════════════════════════ */
-let allStudents   = [];   // array of student objects from MASTER
-let monitoringMap = {};   // { regNo: { kad, pantau1, pantau2, pantauPP, pemantauNama, pantau4, bukuLog, d1, d2 } }
+let allStudents   = [];   // array of student objects from MASTER (LI Aktif)
+let monitoringMap = {};   // { noPend: { kad, pantau1, ... } }
 let notices       = [];
 let isAdmin          = false;
 let adminPassword    = localStorage.getItem('kkkt_admin_pass') || 'admin123';
 let kpPin            = localStorage.getItem('kkkt_kp_pin') || 'KP2027';
-let pinUnlocked      = false;   // true selepas PIN pengurusan berjaya disahkan
-let _pendingPinTab   = '';      // tab yang menunggu pengesahan PIN
+let pinUnlocked      = false;
+let praliPinUnlocked = false;
+let _pendingPinTab   = '';
 let chartProgram, chartNegeri, chartKategori;
+
+// Sem3 (Pra-LI) cohort state
+let sem3Students  = [];   // array of pre-intern student objects from data_sem3
+let sem3Map       = {};   // { noPend: { taklimat1, taklimat2, bjpli } }
+let sem3Filtered  = [];
+let sem3Page      = 1;
+const SEM3_PAGE_SIZE = 50;
+
+// Active cohort: 'li' = LI Aktif, 'sem3' = Pra-LI Sem 3
+let currentCohort = 'li';
+
+const SEM3_FIELDS = [
+  { key: 'taklimat1', label: 'Taklimat LI 1',                         type: 'toggle' },
+  { key: 'taklimat2', label: 'Taklimat LI 2',                         type: 'toggle' },
+  { key: 'bjpli',     label: 'Borang Jawapan Penempatan LI (BJPLI)',   type: 'toggle' },
+];
 
 /* ═══════════════════════════════════════════════
    PROGRAM CODE → FULL NAME MAP
@@ -506,7 +626,8 @@ const PROGRAM_NAMES = {
   'STP'  : 'Sijil Teknologi Pembinaan Bangunan',
   'STS'  : 'Sijil Teknologi Senibina',
   'SFP'  : 'Sijil Fesyen & Pakaian',
-  'SKEcS': 'Sijil Teknologi Elektrik (Caw. Setiu)'
+  'SKEcS': 'Sijil Teknologi Elektrik (Caw. Setiu)',
+  'KJT'  : 'Sijil Khas Jahitan Kreatif'
 };
 
 // Extract program sheet code from reg no prefix mapping
@@ -538,6 +659,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setDateDisplay();
   loadSavedNotices();
   renderNotices();
+  loadSavedSem3Data();      // muat cache Sem3 dari localStorage
   updateSheetsStatusUI();   // papar status sambungan Sheets
   fetchData();              // muat data dari Google Sheets atau Excel
   window.addEventListener('scroll', () => {
@@ -615,6 +737,15 @@ async function fetchDataFromSheets() {
       notices = json.notices;
       saveNotices();
     }
+    // Sem3 data dari Sheets
+    if (json.sem3Students) {
+      sem3Students = json.sem3Students;
+      localStorage.setItem('kkkt_sem3_students', JSON.stringify(sem3Students));
+    }
+    if (json.sem3Monitoring) {
+      sem3Map = json.sem3Monitoring;
+      localStorage.setItem('kkkt_sem3_map', JSON.stringify(sem3Map));
+    }
 
     // Simpan ke localStorage sebagai cache (untuk akses offline)
     saveData();
@@ -679,16 +810,14 @@ async function fetchDataFromGitHub() {
 /* ═══════════════════════════════════════════════
    HANTAR KEMASKINI MONITORING KE GOOGLE SHEETS
    ═══════════════════════════════════════════════ */
-async function pushMonitoringToSheets(noPend, monData) {
-  if (!SHEETS_API_URL) return; // tiada Sheets API, skip
+async function pushMonitoringToSheets(noPend, monData, cohort = 'li') {
+  if (!SHEETS_API_URL) return;
   try {
     const adminName = document.getElementById('adminNameDisplay')?.textContent || 'Admin';
-    // Apps Script doPost: guna Content-Type text/plain untuk elak CORS preflight
-    await fetch(SHEETS_API_URL, {
-      method  : 'POST',
-      redirect: 'follow',
-      body    : JSON.stringify({ noPend: noPend, monitoring: monData, kemaskiniOleh: adminName })
-    });
+    const body = cohort === 'sem3'
+      ? JSON.stringify({ type: 'sem3_update', noPend, sem3: monData, kemaskiniOleh: adminName })
+      : JSON.stringify({ noPend, monitoring: monData, kemaskiniOleh: adminName });
+    await fetch(SHEETS_API_URL, { method: 'POST', redirect: 'follow', body });
   } catch (err) {
     console.warn('Gagal sync ke Sheets:', err.message);
   }
@@ -717,11 +846,8 @@ function changeLogo(e) {
    TAB SWITCHING
    ═══════════════════════════════════════════════ */
 function switchTab(tab) {
-  // Tab pengurusan memerlukan PIN kecuali sudah dibenarkan
-  if (tab === 'pengurusan' && !pinUnlocked) {
-    openPinGate(tab);
-    return;
-  }
+  if (tab === 'pengurusan' && !pinUnlocked) { openPinGate(tab); return; }
+
   ['pengurusan','pelajar','admin'].forEach(t => {
     document.getElementById('view-'+t).classList.toggle('hidden', t !== tab);
     const btn = document.getElementById('tab-'+t);
@@ -732,11 +858,98 @@ function switchTab(tab) {
 }
 
 /* ═══════════════════════════════════════════════
+   COHORT SWITCHER
+   ═══════════════════════════════════════════════ */
+function setCohort(cohort) {
+  currentCohort = cohort;
+  const isLi   = cohort === 'li';
+  const liCls  = 'flex-1 text-xs font-bold py-2 px-4 rounded-xl transition';
+  const actCls = liCls + ' bg-blue-900 text-white';
+  const inaCls = liCls + ' bg-slate-100 text-slate-600 hover:bg-slate-200';
+
+  // Pengurusan switcher buttons
+  const bLi   = document.getElementById('cohortBtnLi');
+  const bSem3 = document.getElementById('cohortBtnSem3');
+  if (bLi)   bLi.className   = isLi ? actCls : inaCls;
+  if (bSem3) bSem3.className = isLi ? inaCls : actCls;
+
+  // Admin switcher buttons
+  const abLi   = document.getElementById('adminCohortBtnLi');
+  const abSem3 = document.getElementById('adminCohortBtnSem3');
+  if (abLi)   abLi.className   = isLi ? actCls : inaCls;
+  if (abSem3) abSem3.className = isLi ? inaCls : actCls;
+
+  // Show/hide views in Pengurusan tab
+  const vLi   = document.getElementById('cohortViewLi');
+  const vSem3 = document.getElementById('cohortViewSem3');
+  if (vLi)   vLi.classList.toggle('hidden', !isLi);
+  if (vSem3) vSem3.classList.toggle('hidden', isLi);
+
+  // Admin table: show correct cohort
+  const tLi   = document.getElementById('adminTableLi');
+  const tSem3 = document.getElementById('adminTableSem3');
+  if (tLi)   tLi.classList.toggle('hidden', !isLi);
+  if (tSem3) tSem3.classList.toggle('hidden', isLi);
+
+  if (isLi) {
+    renderAdminTable();
+  } else {
+    renderSem3AdminTable();
+    renderSem3ManagementKpi();
+  }
+}
+
+function renderSem3ManagementKpi() {
+  const total = sem3Students.length;
+  const pct   = n => total ? Math.round(n/total*100)+'%' : '–';
+  const t1    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat1)).length;
+  const t2    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat2)).length;
+  const bj    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).bjpli)).length;
+
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('mgmtSem3KpiT1',    pct(t1));  set('mgmtSem3KpiT1Sub',  `${t1} / ${total} pelajar`);
+  set('mgmtSem3KpiT2',    pct(t2));  set('mgmtSem3KpiT2Sub',  `${t2} / ${total} pelajar`);
+  set('mgmtSem3KpiBj',    pct(bj));  set('mgmtSem3KpiBjSub',  `${bj} / ${total} pelajar`);
+
+  // Program summary table
+  const tbody = document.getElementById('tbodySem3Summary');
+  if (!tbody) return;
+  const groups = {};
+  sem3Students.forEach(s => {
+    const p = s.program || 'Lain';
+    if (!groups[p]) groups[p] = { total:0, t1:0, t2:0, bj:0 };
+    const m = sem3Map[s.noPend] || {};
+    groups[p].total++;
+    if (isDone(m.taklimat1)) groups[p].t1++;
+    if (isDone(m.taklimat2)) groups[p].t2++;
+    if (isDone(m.bjpli))     groups[p].bj++;
+  });
+  if (!Object.keys(groups).length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-slate-400 py-4">Tiada data</td></tr>';
+    return;
+  }
+  const bar = pct => `<div class="flex items-center gap-1.5">
+    <div class="flex-1 bg-slate-200 rounded-full h-1.5"><div class="h-1.5 rounded-full ${pct>=80?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
+    <span class="w-7 text-right font-bold ${pct>=80?'text-green-700':pct>=50?'text-yellow-700':'text-red-600'}">${pct}%</span></div>`;
+  tbody.innerHTML = Object.entries(groups).map(([p, g]) => {
+    const progCode = Object.entries(PROGRAM_NAMES).find(([,v]) => v.toUpperCase() === p.toUpperCase());
+    const shortName = progCode ? `${progCode[0]}: ${p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'')}` : p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'');
+    return `<tr>
+      <td class="px-3 py-2 font-semibold text-slate-800">${shortName}</td>
+      <td class="px-3 py-2 text-center font-bold">${g.total}</td>
+      <td class="px-3 py-2 min-w-[100px]">${bar(g.total?Math.round(g.t1/g.total*100):0)}</td>
+      <td class="px-3 py-2 min-w-[100px]">${bar(g.total?Math.round(g.t2/g.total*100):0)}</td>
+      <td class="px-3 py-2 min-w-[100px]">${bar(g.total?Math.round(g.bj/g.total*100):0)}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
    PIN GATE – Pengurusan / KP
    ═══════════════════════════════════════════════ */
 function openPinGate(tab) {
   _pendingPinTab = tab;
-  const labels = { pengurusan: 'Pengurusan & Ketua Program' };
+  const labels = { pengurusan: 'Pengurusan & Ketua Program', prali: 'Pra-LI' };
   document.getElementById('pinGateTabLabel').textContent = labels[tab] || tab;
   document.getElementById('pinInput').value = '';
   document.getElementById('pinError').classList.add('hidden');
@@ -747,7 +960,8 @@ function openPinGate(tab) {
 function submitPin() {
   const entered = document.getElementById('pinInput').value.trim();
   if (entered === kpPin) {
-    pinUnlocked = true;
+    if (_pendingPinTab === 'pengurusan') pinUnlocked = true;
+    if (_pendingPinTab === 'prali')      praliPinUnlocked = true;
     document.getElementById('pinGate').classList.remove('open');
     switchTab(_pendingPinTab);
     _pendingPinTab = '';
@@ -884,6 +1098,32 @@ function parseExcelWorkbook(wb) {
       if (r[17] !== '') monitoringMap[key].d2           = String(r[17]).trim();
     }
   });
+
+  // Parse data_sem 3 sheet (Pra-LI fallback when no Sheets API)
+  const sem3SheetName = wb.SheetNames.find(n => n.replace(/\s/g,'').toLowerCase() === 'datasem3');
+  if (sem3SheetName) {
+    const s3Rows = XLSX.utils.sheet_to_json(wb.Sheets[sem3SheetName], { header: 1, defval: '' });
+    sem3Students = [];
+    // Data bermula indeks 2 (baris 1=tajuk, baris 2=header, baris 3+=data)
+    for (let i = 2; i < s3Rows.length; i++) {
+      const r      = s3Rows[i];
+      const noPend = String(r[4] || '').trim();
+      const nama   = String(r[2] || '').trim();
+      if (!noPend || !nama) continue;
+      let tel = String(r[5] || '').trim();
+      if (tel && !/^0/.test(tel) && tel.length >= 9) tel = '0' + tel;
+      sem3Students.push({ nama, program: String(r[3]||'').trim(), noPend, tel, emel: String(r[6]||'').trim() });
+      if (!sem3Map[noPend]) {
+        sem3Map[noPend] = {
+          taklimat1: String(r[7]||'').trim(),
+          taklimat2: String(r[8]||'').trim(),
+          bjpli    : String(r[9]||'').trim()
+        };
+      }
+    }
+    localStorage.setItem('kkkt_sem3_students', JSON.stringify(sem3Students));
+    localStorage.setItem('kkkt_sem3_map',      JSON.stringify(sem3Map));
+  }
 }
 
 /* ═══════════════════════════════════════════════
@@ -1098,6 +1338,10 @@ let adminFilteredRows = [];
 let adminCurrentPage  = 1;
 const ADMIN_PAGE_SIZE = 50;
 
+let sem3AdminFilteredRows = [];
+let sem3AdminCurrentPage  = 1;
+const SEM3_ADMIN_PAGE_SIZE = 50;
+
 function buildAdminProgramFilter() {
   const sel = document.getElementById('adminTableProgram');
   if (!sel) return;
@@ -1178,7 +1422,7 @@ function renderAdminTablePage() {
       <td class="px-3 py-2 text-center">${statusBadge(m.d1)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.d2)}</td>
       <td class="px-3 py-2 text-center">
-        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}')"
+        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','li')"
                 class="bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
           ✏️ Edit
         </button>
@@ -1205,20 +1449,88 @@ function goAdminPage(p) {
 }
 
 /* ═══════════════════════════════════════════════
+   ADMIN TABLE – PRA-LI SEM 3
+   ═══════════════════════════════════════════════ */
+function renderSem3AdminTable() {
+  sem3AdminFilteredRows = [...sem3Students];
+  sem3AdminCurrentPage  = 1;
+  renderSem3AdminTablePage();
+}
+
+function renderSem3AdminTablePage() {
+  const tbody  = document.getElementById('sem3AdminTableBody');
+  const empty  = document.getElementById('sem3AdminTableEmpty');
+  const pagDiv = document.getElementById('sem3AdminTablePagination');
+  if (!tbody) return;
+
+  if (!sem3AdminFilteredRows.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    pagDiv.innerHTML = '';
+    return;
+  }
+  empty.classList.add('hidden');
+  const start = (sem3AdminCurrentPage - 1) * SEM3_ADMIN_PAGE_SIZE;
+  const slice = sem3AdminFilteredRows.slice(start, start + SEM3_ADMIN_PAGE_SIZE);
+
+  tbody.innerHTML = slice.map((s, idx) => {
+    const m = sem3Map[s.noPend] || {};
+    const progShort = (s.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
+    return `<tr class="border-b border-slate-100 hover:bg-indigo-50/30">
+      <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
+      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
+        ${s.nama}<br/><span class="text-[10px] text-slate-400 font-normal">${s.noPend}</span>
+      </td>
+      <td class="px-3 py-2 text-[11px] text-slate-500">${s.noPend}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[140px] leading-tight">${progShort}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.taklimat1)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.taklimat2)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.bjpli)}</td>
+      <td class="px-3 py-2 text-center">
+        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','sem3')"
+                class="bg-indigo-700 hover:bg-indigo-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+          ✏️ Edit
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const totalPages = Math.ceil(sem3AdminFilteredRows.length / SEM3_ADMIN_PAGE_SIZE);
+  pagDiv.innerHTML = `
+    <span>Papar ${start+1}–${Math.min(start+SEM3_ADMIN_PAGE_SIZE, sem3AdminFilteredRows.length)} daripada ${sem3AdminFilteredRows.length} pelajar Pra-LI</span>
+    <div class="flex gap-1 flex-wrap">
+      <button onclick="goSem3AdminPage(${sem3AdminCurrentPage-1})" ${sem3AdminCurrentPage===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
+      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goSem3AdminPage(${i+1})" class="px-2.5 py-1 rounded-lg border ${sem3AdminCurrentPage===i+1?'border-indigo-600 bg-indigo-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
+      <button onclick="goSem3AdminPage(${sem3AdminCurrentPage+1})" ${sem3AdminCurrentPage===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
+    </div>`;
+}
+
+function goSem3AdminPage(p) {
+  const totalPages = Math.ceil(sem3AdminFilteredRows.length / SEM3_ADMIN_PAGE_SIZE);
+  if (p < 1 || p > totalPages) return;
+  sem3AdminCurrentPage = p;
+  renderSem3AdminTablePage();
+  document.getElementById('sem3AdminTableBody').closest('.overflow-x-auto').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+/* ═══════════════════════════════════════════════
    CARIAN PELAJAR (Semakan Tab)
    ═══════════════════════════════════════════════ */
 function cariPelajar() {
-  const q = (document.getElementById('pelajarSearch').value || '').toLowerCase().trim();
+  const q   = (document.getElementById('pelajarSearch').value || '').toLowerCase().trim();
   const div = document.getElementById('pelajarResult');
   if (!q) { div.innerHTML = '<p class="text-slate-500 text-sm">Sila masukkan nama atau no. pendaftaran.</p>'; return; }
-  const found = allStudents.filter(s =>
-    s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q)
-  );
-  if (!found.length) {
+
+  const foundLi   = allStudents.filter(s => s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q));
+  const foundSem3 = sem3Students.filter(s => s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q));
+
+  if (!foundLi.length && !foundSem3.length) {
     div.innerHTML = '<p class="text-red-600 text-sm font-semibold">❌ Tiada rekod dijumpai. Semak ejaan atau hubungi UPLI.</p>';
     return;
   }
-  div.innerHTML = found.map(s => {
+
+  // Render LI Aktif cards
+  const liCards = foundLi.map(s => {
     const m = monitoringMap[s.noPend] || {};
     const items = [
       { lbl:'Kad Lapor Diri',         val:m.kad       },
@@ -1236,6 +1548,7 @@ function cariPelajar() {
     return `<div class="bg-white border border-slate-200 rounded-2xl p-5 mb-4">
       <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
         <div>
+          <span class="inline-block text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full mb-1">🏢 Pelajar LI Aktif</span>
           <p class="text-base font-extrabold text-slate-900">${s.nama}</p>
           <p class="text-xs text-slate-500">${s.noPend} &bull; ${s.program}</p>
           ${s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? `<p class="text-[11px] text-indigo-600 font-semibold mt-0.5">🏫 ${s.institusi}</p>` : ''}
@@ -1249,9 +1562,7 @@ function cariPelajar() {
         <div class="bg-slate-50 rounded-xl p-3">
           <p class="font-bold text-slate-700 mb-1">🏢 Syarikat Penempatan</p>
           <p class="text-slate-800 font-semibold">${s.namaSyarikat||'–'}</p>
-          ${splitAddress(s.alamatSyarikat).map((line, i) =>
-            `<p class="text-slate-500 mt-0.5 leading-snug text-[11px]">${line}</p>`
-          ).join('')}
+          ${splitAddress(s.alamatSyarikat).map(line => `<p class="text-slate-500 mt-0.5 leading-snug text-[11px]">${line}</p>`).join('')}
           ${s.negeri ? `<p class="text-[10px] font-bold text-blue-700 mt-1.5 uppercase tracking-wide">📍 ${s.negeri}</p>` : ''}
         </div>
         <div class="bg-slate-50 rounded-xl p-3">
@@ -1270,7 +1581,43 @@ function cariPelajar() {
         </div>`).join('')}
       </div>
     </div>`;
-  }).join('');
+  });
+
+  // Render Sem3 (Pra-LI) cards
+  const sem3Cards = foundSem3.map(s => {
+    const m = sem3Map[s.noPend] || {};
+    const items = [
+      { lbl:'Taklimat LI 1',                    val:m.taklimat1 },
+      { lbl:'Taklimat LI 2',                    val:m.taklimat2 },
+      { lbl:'Borang BJPLI',                     val:m.bjpli     },
+    ];
+    const doneCount = items.filter(i => isDone(i.val)).length;
+    const pct = Math.round(doneCount/3*100);
+    return `<div class="bg-white border border-indigo-200 rounded-2xl p-5 mb-4">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-block text-[10px] font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full mb-1">🎓 Pra-LI (Semester 3)</span>
+          <p class="text-base font-extrabold text-slate-900">${s.nama}</p>
+          <p class="text-xs text-slate-500">${s.noPend} &bull; ${s.program}</p>
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="text-2xl font-extrabold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}%</p>
+          <p class="text-[11px] text-slate-500">${doneCount}/3 item selesai</p>
+        </div>
+      </div>
+      <div class="w-full bg-slate-200 rounded-full h-2 mb-3">
+        <div class="h-2 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'} transition-all" style="width:${pct}%"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${items.map(i => `<div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2 text-xs">
+          <span class="text-slate-600 font-medium">${i.lbl}</span>
+          ${statusBadge(i.val)}
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+
+  div.innerHTML = [...liCards, ...sem3Cards].join('') || '<p class="text-red-600 text-sm font-semibold">❌ Tiada rekod dijumpai.</p>';
 }
 
 /* ═══════════════════════════════════════════════
@@ -1310,39 +1657,69 @@ function adminCari() {
   const q = (document.getElementById('adminCariPelajar').value || '').toLowerCase().trim();
   const div = document.getElementById('adminEditPanel');
   if (!q) { div.innerHTML = ''; return; }
-  const found = allStudents.filter(s =>
+
+  const isSem3 = currentCohort === 'sem3';
+  const pool   = isSem3 ? sem3Students : allStudents;
+  const found  = pool.filter(s =>
     s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q)
   ).slice(0, 8);
+
   if (!found.length) {
     div.innerHTML = '<p class="text-red-600 text-sm">Tiada rekod dijumpai.</p>';
     return;
   }
-  div.innerHTML = `<p class="text-xs text-slate-500 mb-3">${found.length} rekod dijumpai. Klik <strong>✏️ Edit</strong> untuk kemaskini.</p>` +
-    found.map(s => {
-      const m = monitoringMap[s.noPend] || {};
-      const doneCount = ['kad','pantau1','pantau2','pantauPP','pantau4','bukuLog','d1','d2'].filter(k => isDone(m[k])).length;
-      const pct = Math.round(doneCount/8*100);
-      return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
-        <div class="flex-1 min-w-0">
-          <p class="text-sm font-extrabold text-slate-900 truncate">${s.nama}</p>
-          <p class="text-[11px] text-slate-500">${s.noPend} &bull; ${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</p>
-          <div class="flex items-center gap-2 mt-1.5">
-            <div class="flex-1 bg-slate-200 rounded-full h-1.5 max-w-[120px]"><div class="h-1.5 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
-            <span class="text-[10px] font-bold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}% (${doneCount}/8)</span>
+
+  if (isSem3) {
+    div.innerHTML = `<p class="text-xs text-slate-500 mb-3">${found.length} rekod dijumpai (Pra-LI Sem 3). Klik <strong>✏️ Edit</strong> untuk kemaskini.</p>` +
+      found.map(s => {
+        const m = sem3Map[s.noPend] || {};
+        const doneCount = ['taklimat1','taklimat2','bjpli'].filter(k => isDone(m[k])).length;
+        const pct = Math.round(doneCount/3*100);
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
+          <div class="flex-1 min-w-0">
+            <span class="inline-block text-[10px] font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full mb-1">🎓 Pra-LI Sem 3</span>
+            <p class="text-sm font-extrabold text-slate-900 truncate">${s.nama}</p>
+            <p class="text-[11px] text-slate-500">${s.noPend} &bull; ${(s.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</p>
+            <div class="flex items-center gap-2 mt-1.5">
+              <div class="flex-1 bg-slate-200 rounded-full h-1.5 max-w-[120px]"><div class="h-1.5 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
+              <span class="text-[10px] font-bold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}% (${doneCount}/3)</span>
+            </div>
           </div>
-        </div>
-        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}')"
-                class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
-          ✏️ Edit
-        </button>
-      </div>`;
-    }).join('');
+          <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','sem3')"
+                  class="shrink-0 bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
+            ✏️ Edit
+          </button>
+        </div>`;
+      }).join('');
+  } else {
+    div.innerHTML = `<p class="text-xs text-slate-500 mb-3">${found.length} rekod dijumpai. Klik <strong>✏️ Edit</strong> untuk kemaskini.</p>` +
+      found.map(s => {
+        const m = monitoringMap[s.noPend] || {};
+        const doneCount = ['kad','pantau1','pantau2','pantauPP','pantau4','bukuLog','d1','d2'].filter(k => isDone(m[k])).length;
+        const pct = Math.round(doneCount/8*100);
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-extrabold text-slate-900 truncate">${s.nama}</p>
+            <p class="text-[11px] text-slate-500">${s.noPend} &bull; ${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</p>
+            <div class="flex items-center gap-2 mt-1.5">
+              <div class="flex-1 bg-slate-200 rounded-full h-1.5 max-w-[120px]"><div class="h-1.5 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
+              <span class="text-[10px] font-bold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}% (${doneCount}/8)</span>
+            </div>
+          </div>
+          <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','li')"
+                  class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
+            ✏️ Edit
+          </button>
+        </div>`;
+      }).join('');
+  }
 }
 
 /* ═══════════════════════════════════════════════
    MODAL EDIT – buka, simpan, tutup
    ═══════════════════════════════════════════════ */
-let _modalNoPend = '';
+let _modalNoPend   = '';
+let _modalCohort   = 'li';
 
 // FIELD CONFIG: { key, label, type }
 // type: 'toggle' = checkbox + optional date  |  'text' = plain text input
@@ -1358,17 +1735,23 @@ const MONITOR_FIELDS = [
   { key:'d2',           label:'Borang Maklumbalas D2',    type:'toggle' },
 ];
 
-function openEditModal(noPend, nama) {
+function openEditModal(noPend, nama, cohort = 'li') {
   _modalNoPend = noPend;
-  const m = monitoringMap[noPend] || {};
-  const student = allStudents.find(s => s.noPend === noPend) || {};
+  _modalCohort = cohort;
+  const isSem3   = cohort === 'sem3';
+  const m        = isSem3 ? (sem3Map[noPend] || {}) : (monitoringMap[noPend] || {});
+  const pool     = isSem3 ? sem3Students : allStudents;
+  const student  = pool.find(s => s.noPend === noPend) || {};
+  const fields   = isSem3 ? SEM3_FIELDS : MONITOR_FIELDS;
 
-  document.getElementById('modalTitle').textContent = '✏️ Kemaskini Status Pemantauan';
+  document.getElementById('modalTitle').textContent = isSem3
+    ? '✏️ Kemaskini Status Pra-LI (Sem 3)'
+    : '✏️ Kemaskini Status Pemantauan';
   document.getElementById('modalSubtitle').textContent =
     `${nama}  •  ${noPend}  •  ${(student.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}`;
   document.getElementById('modalSaveMsg').classList.add('hidden');
 
-  document.getElementById('modalFields').innerHTML = MONITOR_FIELDS.map(f => {
+  document.getElementById('modalFields').innerHTML = fields.map(f => {
     if (f.type === 'text') {
       return `<div class="toggle-row flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
         <label class="text-xs font-bold text-slate-700 flex-1">${f.label}</label>
@@ -1418,28 +1801,38 @@ function onToggleChange(key) {
 
 async function saveModalEdit() {
   if (!_modalNoPend) return;
-  if (!monitoringMap[_modalNoPend]) monitoringMap[_modalNoPend] = {};
-  MONITOR_FIELDS.forEach(f => {
+  const isSem3  = _modalCohort === 'sem3';
+  const map     = isSem3 ? sem3Map : monitoringMap;
+  const fields  = isSem3 ? SEM3_FIELDS : MONITOR_FIELDS;
+
+  if (!map[_modalNoPend]) map[_modalNoPend] = {};
+  fields.forEach(f => {
     if (f.type === 'text') {
       const el = document.getElementById(`mfld_${f.key}`);
-      if (el) monitoringMap[_modalNoPend][f.key] = el.value.trim();
+      if (el) map[_modalNoPend][f.key] = el.value.trim();
     } else {
       const cb     = document.getElementById(`mfld_${f.key}`);
       const dateEl = document.getElementById(`mfld_${f.key}_date`);
       if (cb) {
-        if (cb.checked) {
-          monitoringMap[_modalNoPend][f.key] = (dateEl && dateEl.value) ? dateEl.value : '√';
-        } else {
-          monitoringMap[_modalNoPend][f.key] = '';
-        }
+        map[_modalNoPend][f.key] = cb.checked
+          ? ((dateEl && dateEl.value) ? dateEl.value : '√')
+          : '';
       }
     }
   });
+
   // Simpan ke localStorage (cache) & hantar ke Google Sheets
   saveData();
-  pushMonitoringToSheets(_modalNoPend, monitoringMap[_modalNoPend]); // async, tidak perlu tunggu
-  renderManagementDashboard();
-  renderAdminTablePage(); // refresh badges in admin table
+  pushMonitoringToSheets(_modalNoPend, map[_modalNoPend], isSem3 ? 'sem3' : 'li');
+
+  if (isSem3) {
+    renderSem3ManagementKpi();
+    renderSem3AdminTable();
+  } else {
+    renderManagementDashboard();
+    renderAdminTablePage();
+  }
+
   const msg = document.getElementById('modalSaveMsg');
   msg.classList.remove('hidden');
   setTimeout(() => { msg.classList.add('hidden'); closeEditModal(); }, 1200);
@@ -1449,6 +1842,7 @@ function closeEditModal() {
   document.getElementById('editModal').classList.remove('open');
   document.body.style.overflow = '';
   _modalNoPend = '';
+  _modalCohort = 'li';
 }
 
 // Close on backdrop click
@@ -1591,6 +1985,177 @@ function exportExcel() {
   // Sheet dinamakan 'MONITORING' supaya parseExcelWorkbook boleh membacanya semula
   XLSX.utils.book_append_sheet(wb, ws, 'MONITORING');
   XLSX.writeFile(wb, `PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027${filterProg?'_'+filterProg:''}.xlsx`);
+}
+
+/* ═══════════════════════════════════════════════
+   PRA-LI – LOAD EXCEL (data_sem3)
+   ═══════════════════════════════════════════════ */
+function loadSem3Excel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('praliExcelFileName').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      parseSem3Workbook(wb);
+      localStorage.setItem('kkkt_sem3_students', JSON.stringify(sem3Students));
+      localStorage.setItem('kkkt_sem3_map',      JSON.stringify(sem3Map));
+      buildSem3ProgramFilter();
+      renderSem3Dashboard();
+    } catch(err) {
+      alert('Gagal baca fail: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseSem3Workbook(wb) {
+  // Fixed-index: A(0) kosong, B(1) No.KP, C(2) Nama, D(3) Program,
+  // E(4) NoPend, F(5) Tel, G(6) Emel, H(7) Taklimat1, I(8) Taklimat2, J(9) BJPLI
+  const sheetName = wb.SheetNames.find(n => n.replace(/\s/g,'').toLowerCase() === 'datasem3')
+                    || wb.SheetNames[0];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+
+  sem3Students = [];
+  // Data bermula indeks 2 (baris 1=tajuk, baris 2=header)
+  for (let i = 2; i < rows.length; i++) {
+    const r      = rows[i];
+    const noPend = String(r[4] || '').trim();
+    const nama   = String(r[2] || '').trim();
+    if (!noPend || !nama) continue;
+    let tel = String(r[5] || '').trim();
+    if (tel && !/^0/.test(tel) && tel.length >= 9) tel = '0' + tel;
+    sem3Students.push({ nama, program: String(r[3]||'').trim(), noPend, tel, emel: String(r[6]||'').trim() });
+    if (!sem3Map[noPend]) {
+      sem3Map[noPend] = {
+        taklimat1: String(r[7]||'').trim(),
+        taklimat2: String(r[8]||'').trim(),
+        bjpli    : String(r[9]||'').trim()
+      };
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   SEM3 – PROGRAM FILTER
+   ═══════════════════════════════════════════════ */
+function buildSem3ProgramFilter() {
+  const sel = document.getElementById('praliProgramFilter');
+  if (!sel) return;
+  const programs = [...new Set(sem3Students.map(s => s.program).filter(Boolean))].sort();
+  const current  = sel.value;
+  sel.innerHTML  = '<option value="">Semua Program</option>' +
+    programs.map(p => `<option value="${p}" ${p===current?'selected':''}>${p.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</option>`).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   SEM3 – RENDER DASHBOARD (KPI + table)
+   ═══════════════════════════════════════════════ */
+function renderSem3Dashboard() {
+  const total = sem3Students.length;
+  const pct   = n => total ? Math.round(n/total*100)+'%' : '–';
+  const t1    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat1)).length;
+  const t2    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat2)).length;
+  const bj    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).bjpli)).length;
+
+  document.getElementById('praliKpiTaklimat1').textContent    = pct(t1);
+  document.getElementById('praliKpiTaklimat1Sub').textContent = `${t1} / ${total} pelajar`;
+  document.getElementById('praliKpiTaklimat2').textContent    = pct(t2);
+  document.getElementById('praliKpiTaklimat2Sub').textContent = `${t2} / ${total} pelajar`;
+  document.getElementById('praliKpiBjpli').textContent        = pct(bj);
+  document.getElementById('praliKpiBjpliSub').textContent     = `${bj} / ${total} pelajar`;
+
+  renderSem3Table();
+}
+
+function renderSem3Table() {
+  const filterProg = document.getElementById('praliProgramFilter').value;
+  sem3Filtered = filterProg
+    ? sem3Students.filter(s => s.program === filterProg)
+    : [...sem3Students];
+  sem3Page = 1;
+  renderSem3TablePage();
+}
+
+function renderSem3TablePage() {
+  const tbody  = document.getElementById('praliTableBody');
+  const empty  = document.getElementById('praliTableEmpty');
+  const pagDiv = document.getElementById('praliTablePagination');
+
+  if (!sem3Filtered.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    pagDiv.innerHTML = '';
+    return;
+  }
+  empty.classList.add('hidden');
+  const start = (sem3Page - 1) * SEM3_PAGE_SIZE;
+  const slice = sem3Filtered.slice(start, start + SEM3_PAGE_SIZE);
+
+  tbody.innerHTML = slice.map((s, idx) => {
+    const m = sem3Map[s.noPend] || {};
+    return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+      <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
+      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">${s.nama}</td>
+      <td class="px-3 py-2 text-slate-500 text-[11px]">${s.noPend}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700">${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.taklimat1)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.taklimat2)}</td>
+      <td class="px-3 py-2 text-center">${statusBadge(m.bjpli)}</td>
+      <td class="px-3 py-2 text-center">
+        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','sem3')"
+                class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition">✏️ Edit</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const totalPages = Math.ceil(sem3Filtered.length / SEM3_PAGE_SIZE);
+  if (totalPages <= 1) { pagDiv.innerHTML = ''; return; }
+  pagDiv.innerHTML = `
+    <span>Papar ${start+1}–${Math.min(start+SEM3_PAGE_SIZE, sem3Filtered.length)} daripada ${sem3Filtered.length} pelajar</span>
+    <div class="flex gap-1">
+      <button onclick="goSem3Page(${sem3Page-1})" ${sem3Page===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 disabled:opacity-40 hover:bg-slate-100">‹</button>
+      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goSem3Page(${i+1})" class="px-2.5 py-1 rounded-lg border ${sem3Page===i+1?'border-indigo-600 bg-indigo-600 text-white':'border-slate-300 hover:bg-slate-100'}">${i+1}</button>`).join('')}
+      <button onclick="goSem3Page(${sem3Page+1})" ${sem3Page===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 disabled:opacity-40 hover:bg-slate-100">›</button>
+    </div>`;
+}
+
+function goSem3Page(p) {
+  const totalPages = Math.ceil(sem3Filtered.length / SEM3_PAGE_SIZE);
+  if (p < 1 || p > totalPages) return;
+  sem3Page = p;
+  renderSem3TablePage();
+}
+
+/* ═══════════════════════════════════════════════
+   SEM3 – EXPORT EXCEL
+   ═══════════════════════════════════════════════ */
+function exportSem3Excel() {
+  const rows = [['Bil','Nama','Program','No. Pendaftaran','Tel','Emel','Taklimat LI 1','Taklimat LI 2','BJPLI']];
+  const filterProg = document.getElementById('praliProgramFilter').value;
+  const students   = filterProg ? sem3Students.filter(s=>s.program===filterProg) : sem3Students;
+  students.forEach((s,i) => {
+    const m = sem3Map[s.noPend] || {};
+    rows.push([i+1, s.nama, s.program, s.noPend, s.tel, s.emel,
+               m.taklimat1||'', m.taklimat2||'', m.bjpli||'']);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'data_sem3');
+  XLSX.writeFile(wb, 'data_sem3_export.xlsx');
+}
+
+/* ═══════════════════════════════════════════════
+   SEM3 – LOAD FROM LOCALSTORAGE (boot fallback)
+   ═══════════════════════════════════════════════ */
+function loadSavedSem3Data() {
+  try {
+    const s = localStorage.getItem('kkkt_sem3_students');
+    const m = localStorage.getItem('kkkt_sem3_map');
+    if (s) sem3Students = JSON.parse(s);
+    if (m) sem3Map      = JSON.parse(m);
+  } catch(e) {}
 }
 </script>
 </body>
