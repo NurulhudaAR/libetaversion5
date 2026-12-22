@@ -1,78 +1,196 @@
 /**
- * KKKT Dashboard - Google Apps Script Backend
- * =============================================
- * Cara Pasang:
- * 1. Buka Google Sheets anda (import fail data_li.xlsx atau spreadsheet KKKT).
- * 2. Pergi ke Extensions > Apps Script.
- * 3. Padam semua kod sedia ada, tampal keseluruhan kod ini.
- * 4. Klik Deploy > New Deployment > pilih jenis "Web app".
- *    - Execute as: Me
- *    - Who has access: Anyone
- * 5. Klik Deploy > Salin URL Web App yang diberikan.
- * 6. Tampal URL tersebut ke dalam index.html pada pembolehubah SHEETS_API_URL.
+ * KKKT Dashboard - Google Apps Script Backend (Protected)
+ * ========================================================
+ * Cara Pasang / Kemaskini:
+ * 1. Buka Google Sheets anda > Extensions > Apps Script.
+ * 2. Padam semua kod sedia ada, tampal keseluruhan kod ini, klik Save.
+ * 3. (Disyorkan) Pergi ke Project Settings > Script Properties dan tambah:
+ *      - ADMIN_PASS : kata laluan admin yang kuat (cth: UpliKKKT#2027)
+ *      - KP_PIN     : PIN Pengurusan / Ketua Program (cth: KP#8842)
+ *    Jika belum ditetapkan, nilai lalai sementara ialah admin123 / KP2027 —
+ *    SILA TUKAR SEGERA melalui Script Properties atau panel Admin!
+ * 4. Untuk kemaskini tanpa tukar URL:
+ *      Deploy > Manage deployments > Edit (ikon pensel) > Version: New version > Deploy.
+ *    Untuk pemasangan baharu:
+ *      Deploy > New Deployment > Web app (Execute as: Me | Who has access: Anyone).
  *
  * Sheet yang disokong (auto-detect):
- * FORMAT A - data_li.xlsx (sheet "Pemantauan LI"):
- *   Bil | Nama | NoPend | Program | Tel | NamaPenyelia | Syarikat | Negeri | Kategori |
- *   Kad(J) | Pantau1(K) | Pantau2(L) | PantauPP(M) | NamaPemantau(N) | Pantau4(O) | BukuLog(P) | D1(Q) | D2(R)
- *
- * FORMAT B - fail MASTER KKKT (sheet "MASTER"):
- *   Bil | Sesi | Nama | Institusi | NoPend | Program | Tel | NamaPenyelia | Emel | Syarikat |
- *   Alamat | Negeri | TelSyarikat | Kategori | Bidang
+ * - MASTER atau "Pemantauan LI" (data pelajar LI Aktif)
+ * - MONITORING (status pemantauan LI Aktif)
+ * - NOTICES (hebahan / pemakluman)
+ * - data_sem3 atau "data_sem 3" (data Pra-LI Sem 3; No.KP tidak pernah dihantar)
  */
 
 var SPREADSHEET_ID  = SpreadsheetApp.getActiveSpreadsheet().getId();
 var MON_SHEET_NAME  = 'MONITORING';
 var NOT_SHEET_NAME  = 'NOTICES';
+var SEM3_SHEET_NAME = 'data_sem3';
+var TOKEN_TTL_SEC   = 21600; // 6 jam (had maksimum CacheService)
 
-// GET - baca semua data
+/* ═══════════════════════════════════════════════
+   KONFIGURASI RAHSIA & SESI (PropertiesService + CacheService)
+   ═══════════════════════════════════════════════ */
+function setupDefaultProperties() {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('ADMIN_PASS')) props.setProperty('ADMIN_PASS', 'admin123');
+  if (!props.getProperty('KP_PIN'))     props.setProperty('KP_PIN', 'KP2027');
+}
+
+function getAdminPassword() {
+  return PropertiesService.getScriptProperties().getProperty('ADMIN_PASS') || 'admin123';
+}
+
+function getKpPin() {
+  return PropertiesService.getScriptProperties().getProperty('KP_PIN') || 'KP2027';
+}
+
+function safeEqual(a, b) {
+  var sa = String(a || '');
+  var sb = String(b || '');
+  var len = Math.max(sa.length, sb.length);
+  var diff = sa.length ^ sb.length;
+  for (var i = 0; i < len; i++) {
+    diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function createSessionToken(role, user) {
+  var token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  var session = { role: role, user: String(user || role) };
+  CacheService.getScriptCache().put('tok_' + token, JSON.stringify(session), TOKEN_TTL_SEC);
+  return token;
+}
+
+function getSession(token) {
+  if (!token) return null;
+  var raw = CacheService.getScriptCache().get('tok_' + String(token));
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (err) { return null; }
+}
+
+function revokeSession(token) {
+  if (!token) return;
+  CacheService.getScriptCache().remove('tok_' + String(token));
+}
+
+function requireAdmin(token) {
+  var session = getSession(token);
+  if (!session || session.role !== 'admin') return null;
+  return session;
+}
+
+function buildPayload(ss, includePrivate) {
+  var students   = getMasterData(ss, includePrivate);
+  var monitoring = getMonitoringData(ss, includePrivate);
+  var notices    = getNoticesData(ss);
+  var sem3       = getSem3Data(ss, includePrivate);
+  return {
+    ok             : true,
+    scope          : includePrivate ? 'full' : 'public',
+    students       : students,
+    monitoring     : monitoring,
+    notices        : notices,
+    sem3Students   : sem3.students,
+    sem3Monitoring : sem3.map
+  };
+}
+
+/* ═══════════════════════════════════════════════
+   GET - data awam (tanpa maklumat peribadi sensitif)
+   ═══════════════════════════════════════════════ */
 function doGet(e) {
   try {
     var ss     = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'all';
+    var params = (e && e.parameter) ? e.parameter : {};
+    var action = params.action || 'public';
 
-    if (action === 'monitoring') {
-      return jsonResponse({ ok: true, data: getMonitoringData(ss) });
-    }
     if (action === 'notices') {
       return jsonResponse({ ok: true, data: getNoticesData(ss) });
     }
 
-    // Default: kembalikan students + monitoring + notices + sem3 sekaligus
-    var students      = getMasterData(ss);
-    var monitoring    = getMonitoringData(ss);
-    var notices       = getNoticesData(ss);
-    var sem3          = getSem3Data(ss);
-    return jsonResponse({
-      ok             : true,
-      students       : students,
-      monitoring     : monitoring,
-      notices        : notices,
-      sem3Students   : sem3.students,
-      sem3Monitoring : sem3.map
-    });
+    var session = getSession(params.token);
+    var includePrivate = !!session;
 
+    if (action === 'monitoring') {
+      return jsonResponse({ ok: true, data: getMonitoringData(ss, includePrivate) });
+    }
+
+    return jsonResponse(buildPayload(ss, includePrivate));
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
   }
 }
 
-// POST - kemaskini monitoring ATAU notis
+/* ═══════════════════════════════════════════════
+   POST - log masuk, baca penuh (auth), & kemaskini admin (auth)
+   ═══════════════════════════════════════════════ */
 function doPost(e) {
   try {
-    var payload = JSON.parse(e.postData.contents);
+    var payload = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
     var ss      = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var type    = payload.type || 'monitoring_update';
 
-    // Routing berdasarkan type dalam payload
-    if (payload.type === 'notice_add')    return handleNoticeAdd(ss, payload);
-    if (payload.type === 'notice_delete') return handleNoticeDelete(ss, payload);
-    if (payload.type === 'sem3_update')   return handleSem3Update(ss, payload);
+    // ── Log masuk Pengurusan / Ketua Program (PIN) ──
+    if (type === 'login_kp') {
+      if (!safeEqual(String(payload.pin || '').trim(), getKpPin())) {
+        return jsonResponse({ ok: false, error: 'PIN tidak tepat.' });
+      }
+      var kpToken = createSessionToken('kp', 'Pengurusan / KP');
+      var kpData  = buildPayload(ss, true);
+      kpData.token = kpToken;
+      kpData.role  = 'kp';
+      return jsonResponse(kpData);
+    }
 
-    // Default: kemaskini monitoring
-    var noPend        = payload.noPend;
-    var monitoring    = payload.monitoring;
-    var kemaskiniOleh = payload.kemaskiniOleh;
+    // ── Log masuk Admin / Pensyarah / PHLIP / PPIA ──
+    if (type === 'login_admin') {
+      var user = String(payload.user || '').trim();
+      var pass = String(payload.pass || '');
+      if (!user || !safeEqual(pass, getAdminPassword())) {
+        return jsonResponse({ ok: false, error: 'Nama pengguna atau kata laluan tidak tepat.' });
+      }
+      var admToken = createSessionToken('admin', user);
+      var admData  = buildPayload(ss, true);
+      admData.token = admToken;
+      admData.role  = 'admin';
+      admData.user  = user;
+      return jsonResponse(admData);
+    }
 
+    // ── Log keluar ──
+    if (type === 'logout') {
+      revokeSession(payload.token);
+      return jsonResponse({ ok: true });
+    }
+
+    // ── Muat data penuh bagi sesi aktif (token dihantar dalam body POST) ──
+    if (type === 'get_all') {
+      var s = getSession(payload.token);
+      if (!s) {
+        return jsonResponse({ ok: false, authError: true, error: 'Sesi tamat atau tidak sah. Sila log masuk semula.' });
+      }
+      var fullData = buildPayload(ss, true);
+      fullData.role = s.role;
+      fullData.user = s.user;
+      return jsonResponse(fullData);
+    }
+
+    // ── Semua tindakan tulis di bawah WAJIB sesi ADMIN sah ──
+    var adminSession = requireAdmin(payload.token);
+    if (!adminSession) {
+      return jsonResponse({ ok: false, authError: true, error: 'Sesi admin tamat atau tidak sah. Sila log masuk semula.' });
+    }
+
+    if (type === 'notice_add')        return handleNoticeAdd(ss, payload);
+    if (type === 'notice_delete')     return handleNoticeDelete(ss, payload);
+    if (type === 'sem3_update')       return handleSem3Update(ss, payload);
+    if (type === 'change_admin_pass') return handleChangeAdminPass(payload);
+    if (type === 'change_kp_pin')     return handleChangeKpPin(payload);
+
+    // Default: kemaskini monitoring LI Aktif
+    var noPend     = String(payload.noPend || '').trim();
+    var monitoring = payload.monitoring;
     if (!noPend || !monitoring) {
       return jsonResponse({ ok: false, error: 'Parameter tidak lengkap.' });
     }
@@ -82,7 +200,7 @@ function doPost(e) {
     var rowIdx = -1;
 
     for (var i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(noPend).trim()) {
+      if (String(data[i][0]).trim() === noPend) {
         rowIdx = i + 1;
         break;
       }
@@ -91,16 +209,16 @@ function doPost(e) {
     var now    = new Date().toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
     var newRow = [
       noPend,
-      monitoring.kad          || '',
-      monitoring.pantau1      || '',
-      monitoring.pantau2      || '',
-      monitoring.pantauPP     || '',
-      monitoring.pemantauNama || '',
-      monitoring.pantau4      || '',
-      monitoring.bukuLog      || '',
-      monitoring.d1           || '',
-      monitoring.d2           || '',
-      kemaskiniOleh           || 'Admin',
+      String(monitoring.kad          || ''),
+      String(monitoring.pantau1      || ''),
+      String(monitoring.pantau2      || ''),
+      String(monitoring.pantauPP     || ''),
+      String(monitoring.pemantauNama || ''),
+      String(monitoring.pantau4      || ''),
+      String(monitoring.bukuLog      || ''),
+      String(monitoring.d1           || ''),
+      String(monitoring.d2           || ''),
+      adminSession.user || 'Admin',
       now
     ];
 
@@ -112,23 +230,43 @@ function doPost(e) {
 
     updatePemantauanLIRow(ss, noPend, monitoring);
     SpreadsheetApp.flush();
-    return jsonResponse({ ok: true, message: 'Monitoring dikemaskini.' });
+    return jsonResponse({ ok: true, message: 'Monitoring dikemaskini.', kemaskiniOleh: adminSession.user, tarikhKemaskini: now });
 
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
   }
 }
 
+function handleChangeAdminPass(payload) {
+  var newPass = String(payload.newPass || '');
+  if (newPass.length < 6) {
+    return jsonResponse({ ok: false, error: 'Kata laluan mestilah sekurang-kurangnya 6 aksara.' });
+  }
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASS', newPass);
+  return jsonResponse({ ok: true, message: 'Kata laluan admin berjaya dikemaskini.' });
+}
+
+function handleChangeKpPin(payload) {
+  var newPin = String(payload.newPin || '').trim();
+  if (newPin.length < 4) {
+    return jsonResponse({ ok: false, error: 'PIN mestilah sekurang-kurangnya 4 aksara.' });
+  }
+  PropertiesService.getScriptProperties().setProperty('KP_PIN', newPin);
+  return jsonResponse({ ok: true, message: 'PIN Pengurusan / KP berjaya dikemaskini.' });
+}
+
 // Tambah notis baru ke sheet NOTICES
 function handleNoticeAdd(ss, payload) {
+  var title = String(payload.title || '').trim();
+  if (!title) return jsonResponse({ ok: false, error: 'Tajuk hebahan wajib diisi.' });
   var sheet = getOrCreateNoticesSheet(ss);
   var now   = new Date().toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
   sheet.appendRow([
-    payload.id    || String(Date.now()),
-    payload.cat   || 'MAKLUMAN',
-    payload.title || '',
-    payload.date  || '',
-    payload.desc  || '',
+    String(payload.id   || Date.now()),
+    String(payload.cat  || 'MAKLUMAN').trim(),
+    title,
+    String(payload.date || '').trim(),
+    String(payload.desc || '').trim(),
     now
   ]);
   SpreadsheetApp.flush();
@@ -137,10 +275,11 @@ function handleNoticeAdd(ss, payload) {
 
 // Padam notis dari sheet NOTICES
 function handleNoticeDelete(ss, payload) {
+  var target = String(payload.id || '').trim();
+  if (!target) return jsonResponse({ ok: false, error: 'ID notis tidak sah.' });
   var sheet  = ss.getSheetByName(NOT_SHEET_NAME);
   if (!sheet) return jsonResponse({ ok: true, message: 'Tiada notis.' });
   var rows   = sheet.getDataRange().getValues();
-  var target = String(payload.id);
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]).trim() === target) {
       sheet.deleteRow(i + 1);
@@ -184,7 +323,8 @@ function getOrCreateNoticesSheet(ss) {
 }
 
 // Baca data pelajar - sokong FORMAT A (Pemantauan LI) dan FORMAT B (MASTER)
-function getMasterData(ss) {
+// includePrivate = false => buang telefon, e-mel & alamat penuh untuk paparan awam
+function getMasterData(ss, includePrivate) {
   var masterSheet    = ss.getSheetByName('MASTER');
   var liSheet        = ss.getSheetByName('Pemantauan LI');
   var sheet          = masterSheet || liSheet || ss.getSheets()[0];
@@ -195,7 +335,7 @@ function getMasterData(ss) {
 
   var hdrIdx = -1;
   for (var h = 0; h < rows.length; h++) {
-    if (String(rows[h][0]).toLowerCase() === 'bil') { hdrIdx = h; break; }
+    if (String(rows[h][0]).trim().toLowerCase() === 'bil') { hdrIdx = h; break; }
   }
   if (hdrIdx < 0) hdrIdx = 0;
 
@@ -213,7 +353,7 @@ function getMasterData(ss) {
         institusi     : '',
         noPend        : String(r[2]).trim(),
         program       : String(r[3]).trim(),
-        telPelajar    : String(r[4] || ''),
+        telPelajar    : includePrivate ? String(r[4] || '') : '',
         namaPenyelia  : String(r[5] || ''),
         emelPenyelia  : '',
         namaSyarikat  : String(r[6] || ''),
@@ -235,13 +375,13 @@ function getMasterData(ss) {
         institusi     : r[3],
         noPend        : String(r[4]).trim(),
         program       : String(r[5]).trim(),
-        telPelajar    : String(r[6] || ''),
+        telPelajar    : includePrivate ? String(r[6]  || '') : '',
         namaPenyelia  : String(r[7] || ''),
-        emelPenyelia  : String(r[8] || ''),
+        emelPenyelia  : includePrivate ? String(r[8]  || '') : '',
         namaSyarikat  : String(r[9] || ''),
-        alamatSyarikat: String(r[10] || ''),
+        alamatSyarikat: includePrivate ? String(r[10] || '') : '',
         negeri        : String(r[11] || '').trim(),
-        telSyarikat   : String(r[12] || ''),
+        telSyarikat   : includePrivate ? String(r[12] || '') : '',
         kategori      : String(r[13] || '').trim(),
         bidang        : String(r[14] || '')
       });
@@ -251,7 +391,7 @@ function getMasterData(ss) {
 }
 
 // Baca monitoring - keutamaan: sheet MONITORING > kolum J-R dalam Pemantauan LI
-function getMonitoringData(ss) {
+function getMonitoringData(ss, includePrivate) {
   var monSheet = ss.getSheetByName(MON_SHEET_NAME);
   if (monSheet && monSheet.getLastRow() > 1) {
     var rows   = monSheet.getDataRange().getValues();
@@ -269,8 +409,8 @@ function getMonitoringData(ss) {
         bukuLog         : String(r[7]  || ''),
         d1              : String(r[8]  || ''),
         d2              : String(r[9]  || ''),
-        kemaskiniOleh   : String(r[10] || ''),
-        tarikhKemaskini : String(r[11] || '')
+        kemaskiniOleh   : includePrivate ? String(r[10] || '') : '',
+        tarikhKemaskini : includePrivate ? String(r[11] || '') : ''
       };
     }
     return result;
@@ -285,7 +425,7 @@ function getMonitoringFromPemantauanLI(ss) {
   var rows   = sheet.getDataRange().getValues();
   var hdrIdx = -1;
   for (var h = 0; h < rows.length; h++) {
-    if (String(rows[h][0]).toLowerCase() === 'bil') { hdrIdx = h; break; }
+    if (String(rows[h][0]).trim().toLowerCase() === 'bil') { hdrIdx = h; break; }
   }
   if (hdrIdx < 0) hdrIdx = 0;
   var result = {};
@@ -317,21 +457,21 @@ function updatePemantauanLIRow(ss, noPend, monitoring) {
   var rows   = sheet.getDataRange().getValues();
   var hdrIdx = -1;
   for (var h = 0; h < rows.length; h++) {
-    if (String(rows[h][0]).toLowerCase() === 'bil') { hdrIdx = h; break; }
+    if (String(rows[h][0]).trim().toLowerCase() === 'bil') { hdrIdx = h; break; }
   }
   if (hdrIdx < 0) hdrIdx = 0;
   for (var i = hdrIdx + 1; i < rows.length; i++) {
     if (String(rows[i][2]).trim() === String(noPend).trim()) {
       sheet.getRange(i + 1, 10, 1, 9).setValues([[
-        monitoring.kad          || '',
-        monitoring.pantau1      || '',
-        monitoring.pantau2      || '',
-        monitoring.pantauPP     || '',
-        monitoring.pemantauNama || '',
-        monitoring.pantau4      || '',
-        monitoring.bukuLog      || '',
-        monitoring.d1           || '',
-        monitoring.d2           || ''
+        String(monitoring.kad          || ''),
+        String(monitoring.pantau1      || ''),
+        String(monitoring.pantau2      || ''),
+        String(monitoring.pantauPP     || ''),
+        String(monitoring.pemantauNama || ''),
+        String(monitoring.pantau4      || ''),
+        String(monitoring.bukuLog      || ''),
+        String(monitoring.d1           || ''),
+        String(monitoring.d2           || '')
       ]]);
       return;
     }
@@ -339,16 +479,22 @@ function updatePemantauanLIRow(ss, noPend, monitoring) {
 }
 
 /* ═══════════════════════════════════════════════
-   PRA-LI SEM 3 – BACA & KEMASKINI sheet data_sem3
-   Struktur tetap (fixed-index, baris 1=tajuk kosong, baris 2=header, data mula baris 3):
-     A(0) kosong | B(1) No.KP (abaikan) | C(2) Nama | D(3) Program
-     E(4) No.Pendaftaran | F(5) Telefon | G(6) Emel
-     H(7) Taklimat 1 | I(8) Taklimat 2 | J(9) BJPLI
+   PRA-LI SEM 3 – BACA & KEMASKINI sheet data_sem3 / "data_sem 3"
    ═══════════════════════════════════════════════ */
-var SEM3_SHEET_NAME = 'data_sem3';
+function getSem3Sheet(ss) {
+  var direct = ss.getSheetByName(SEM3_SHEET_NAME) || ss.getSheetByName('data_sem 3');
+  if (direct) return direct;
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].getName().replace(/\s/g, '').toLowerCase() === 'datasem3') {
+      return sheets[i];
+    }
+  }
+  return null;
+}
 
-function getSem3Data(ss) {
-  var sheet = ss.getSheetByName(SEM3_SHEET_NAME);
+function getSem3Data(ss, includePrivate) {
+  var sheet = getSem3Sheet(ss);
   if (!sheet || sheet.getLastRow() < 3) return { students: [], map: {} };
 
   var rows     = sheet.getDataRange().getValues();
@@ -370,8 +516,8 @@ function getSem3Data(ss) {
       nama   : nama,
       program: String(r[3] || '').trim(),
       noPend : noPend,
-      tel    : tel,
-      emel   : String(r[6] || '').trim()
+      tel    : includePrivate ? tel : '',
+      emel   : includePrivate ? String(r[6] || '').trim() : ''
       // No.KP (r[1]) sengaja tidak dihantar atas faktor privasi
     });
 
@@ -385,7 +531,7 @@ function getSem3Data(ss) {
 }
 
 function handleSem3Update(ss, payload) {
-  var sheet = ss.getSheetByName(SEM3_SHEET_NAME);
+  var sheet = getSem3Sheet(ss);
   if (!sheet) return jsonResponse({ ok: false, error: 'Sheet data_sem3 tidak dijumpai.' });
 
   var noPend = String(payload.noPend || '').trim();
@@ -395,9 +541,11 @@ function handleSem3Update(ss, payload) {
   for (var i = 2; i < rows.length; i++) {
     if (String(rows[i][4] || '').trim() !== noPend) continue;
     var rowNum = i + 1;  // 1-based
-    sheet.getRange(rowNum, 8).setValue(sem3.taklimat1 || '');   // kolum H
-    sheet.getRange(rowNum, 9).setValue(sem3.taklimat2 || '');   // kolum I
-    sheet.getRange(rowNum, 10).setValue(sem3.bjpli    || '');   // kolum J
+    sheet.getRange(rowNum, 8, 1, 3).setValues([[
+      String(sem3.taklimat1 || ''),  // kolum H
+      String(sem3.taklimat2 || ''),  // kolum I
+      String(sem3.bjpli     || '')   // kolum J
+    ]]);
     SpreadsheetApp.flush();
     return jsonResponse({ ok: true });
   }

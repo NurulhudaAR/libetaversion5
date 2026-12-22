@@ -232,6 +232,21 @@
 
     <!-- Sem3 KPI view (hidden by default) -->
     <div id="cohortViewSem3" class="hidden space-y-4">
+      <!-- Penapis Program Pra-LI -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">🎓 Pemantauan Kemajuan Pra-LI (Semester 3)</h3>
+          <p class="text-xs text-slate-500">Pilih program untuk menapis KPI dan jadual ringkasan Pra-LI.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="kpSem3UnitFilter" class="text-xs font-bold text-slate-700">Program:</label>
+          <select id="kpSem3UnitFilter" onchange="renderSem3ManagementKpi()"
+                  class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold bg-slate-50 text-indigo-950">
+            <option value="">SEMUA PROGRAM (KESELURUHAN PRA-LI)</option>
+          </select>
+        </div>
+      </div>
+
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="kpi-card bg-white p-4 rounded-2xl border-l-4 border-l-blue-500 border border-slate-200 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Taklimat LI 1</p>
@@ -310,7 +325,7 @@
         <input type="text" id="adminUser" placeholder="Nama Pengguna" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" />
         <input type="password" id="adminPass" placeholder="Kata Laluan" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50"
                onkeydown="if(event.key==='Enter')adminLogin()" />
-        <button onclick="adminLogin()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
+        <button id="adminLoginBtn" onclick="adminLogin()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm transition disabled:opacity-60">
           Log Masuk
         </button>
         <p id="loginError" class="text-red-600 text-xs text-center hidden">Nama pengguna atau kata laluan tidak tepat.</p>
@@ -537,7 +552,7 @@
     <p id="pinError" class="text-red-600 text-xs mb-3 hidden">❌ PIN tidak tepat. Cuba semula.</p>
     <div class="flex gap-2">
       <button onclick="closePinGate()" class="flex-1 border border-slate-300 text-slate-700 font-bold text-sm py-2.5 rounded-xl hover:bg-slate-50 transition">Batal</button>
-      <button onclick="submitPin()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm py-2.5 rounded-xl transition">Masuk</button>
+      <button id="pinSubmitBtn" onclick="submitPin()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm py-2.5 rounded-xl transition disabled:opacity-60">Masuk</button>
     </div>
   </div>
 </div>
@@ -560,7 +575,7 @@
       <span id="modalSaveMsg" class="text-xs text-emerald-700 font-semibold hidden">✅ Disimpan!</span>
       <div class="flex gap-2 ml-auto">
         <button onclick="closeEditModal()" class="border border-slate-300 text-slate-700 font-bold text-sm px-4 py-2 rounded-xl hover:bg-slate-50 transition">Batal</button>
-        <button onclick="saveModalEdit()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-2 rounded-xl transition">💾 Simpan</button>
+        <button id="modalSaveBtn" onclick="saveModalEdit()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-2 rounded-xl transition disabled:opacity-60">💾 Simpan</button>
       </div>
     </div>
   </div>
@@ -593,12 +608,106 @@ let allStudents   = [];   // array of student objects from MASTER (LI Aktif)
 let monitoringMap = {};   // { noPend: { kad, pantau1, ... } }
 let notices       = [];
 let isAdmin          = false;
-let adminPassword    = localStorage.getItem('kkkt_admin_pass') || 'admin123';
-let kpPin            = localStorage.getItem('kkkt_kp_pin') || 'KP2027';
+let adminToken       = sessionStorage.getItem('kkkt_admin_token') || '';
+let adminUserName    = sessionStorage.getItem('kkkt_admin_user')  || '';
+let kpToken          = sessionStorage.getItem('kkkt_kp_token')    || '';
 let pinUnlocked      = false;
-let praliPinUnlocked = false;
 let _pendingPinTab   = '';
 let chartProgram, chartNegeri, chartKategori;
+
+/* ═══════════════════════════════════════════════
+   KESELAMATAN – Escape HTML & Delegasi Event
+   ═══════════════════════════════════════════════ */
+function escapeHtml(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getActiveReadToken() {
+  return adminToken || kpToken || '';
+}
+
+function applyServerDataset(json) {
+  allStudents   = json.students   || [];
+  monitoringMap = json.monitoring || {};
+  if (json.notices) {
+    notices = json.notices;
+    saveNotices();
+    renderNotices();
+  }
+  if (json.sem3Students) {
+    sem3Students = json.sem3Students;
+    localStorage.setItem('kkkt_sem3_students', JSON.stringify(sem3Students));
+  }
+  if (json.sem3Monitoring) {
+    sem3Map = json.sem3Monitoring;
+    localStorage.setItem('kkkt_sem3_map', JSON.stringify(sem3Map));
+  }
+  saveData();
+  renderManagementDashboard();
+  buildProgramFilter();
+  buildSem3KpFilter();
+  if (isAdmin || currentCohort === 'sem3') {
+    buildAdminProgramFilter();
+  }
+  if (currentCohort === 'sem3') {
+    renderSem3ManagementKpi();
+    if (isAdmin) renderSem3AdminTable();
+  } else if (isAdmin) {
+    renderAdminTablePage();
+  }
+}
+
+function restoreSessionUI(json) {
+  if (json.scope !== 'full') return;
+  if (json.role === 'admin' && adminToken) {
+    isAdmin = true;
+    pinUnlocked = true;
+    adminUserName = json.user || adminUserName || 'Admin';
+    document.getElementById('adminLoginPanel')?.classList.add('hidden');
+    document.getElementById('adminPanel')?.classList.remove('hidden');
+    const nameEl = document.getElementById('adminNameDisplay');
+    if (nameEl) nameEl.textContent = adminUserName;
+    document.getElementById('adminNoticeForm')?.classList.remove('hidden');
+    renderNotices();
+  } else if (json.role === 'kp' && kpToken) {
+    pinUnlocked = true;
+  }
+}
+
+function handleAuthExpired(msg) {
+  adminToken = '';
+  adminUserName = '';
+  isAdmin = false;
+  sessionStorage.removeItem('kkkt_admin_token');
+  sessionStorage.removeItem('kkkt_admin_user');
+  document.getElementById('adminPanel')?.classList.add('hidden');
+  document.getElementById('adminLoginPanel')?.classList.remove('hidden');
+  document.getElementById('adminNoticeForm')?.classList.add('hidden');
+  renderNotices();
+  showFetchBanner('warn', `🔒 ${escapeHtml(msg || 'Sesi admin tamat. Sila log masuk semula.')}`);
+}
+
+document.addEventListener('click', (e) => {
+  const editBtn = e.target.closest('[data-edit-nopend]');
+  if (editBtn) {
+    openEditModal(
+      editBtn.getAttribute('data-edit-nopend') || '',
+      editBtn.getAttribute('data-edit-nama') || '',
+      editBtn.getAttribute('data-edit-cohort') || 'li'
+    );
+    return;
+  }
+  const delBtn = e.target.closest('[data-delete-notice]');
+  if (delBtn) {
+    deleteNotice(delBtn.getAttribute('data-delete-notice') || '');
+  }
+});
 
 // Sem3 (Pra-LI) cohort state
 let sem3Students  = [];   // array of pre-intern student objects from data_sem3
@@ -721,49 +830,51 @@ async function fetchData() {
 async function fetchDataFromSheets() {
   showFetchBanner('loading', '⏳ Memuat data terkini dari Google Sheets…');
   try {
-    // Apps Script memerlukan redirect: 'follow' dan tiada custom headers (elak CORS preflight)
-    const res = await fetch(`${SHEETS_API_URL}?action=all`, {
-      method  : 'GET',
-      redirect: 'follow'
-    });
+    // Jika ada token sesi aktif, guna POST supaya token tidak terdedah dalam URL
+    const token = getActiveReadToken();
+    let res;
+    if (token) {
+      res = await fetch(SHEETS_API_URL, {
+        method  : 'POST',
+        redirect: 'follow',
+        body    : JSON.stringify({ type: 'get_all', token })
+      });
+    } else {
+      res = await fetch(`${SHEETS_API_URL}?action=public`, {
+        method  : 'GET',
+        redirect: 'follow'
+      });
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
+    let json = await res.json();
+
+    // Jika token lama sudah tamat tempoh, bersihkan token dan muat data awam semula
+    if (!json.ok && json.authError && token) {
+      if (adminToken) { adminToken = ''; sessionStorage.removeItem('kkkt_admin_token'); sessionStorage.removeItem('kkkt_admin_user'); isAdmin = false; }
+      if (kpToken)    { kpToken = '';    sessionStorage.removeItem('kkkt_kp_token');    pinUnlocked = false; }
+      res = await fetch(`${SHEETS_API_URL}?action=public`, { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      json = await res.json();
+    }
     if (!json.ok) throw new Error(json.error || 'Ralat tidak diketahui');
 
-    allStudents   = json.students   || [];
-    monitoringMap = json.monitoring || {};
-    // Notis dari Sheets menggantikan localStorage
-    if (json.notices) {
-      notices = json.notices;
-      saveNotices();
-    }
-    // Sem3 data dari Sheets
-    if (json.sem3Students) {
-      sem3Students = json.sem3Students;
-      localStorage.setItem('kkkt_sem3_students', JSON.stringify(sem3Students));
-    }
-    if (json.sem3Monitoring) {
-      sem3Map = json.sem3Monitoring;
-      localStorage.setItem('kkkt_sem3_map', JSON.stringify(sem3Map));
-    }
-
-    // Simpan ke localStorage sebagai cache (untuk akses offline)
-    saveData();
-    renderManagementDashboard();
-    buildProgramFilter();
+    restoreSessionUI(json);
+    applyServerDataset(json);
+    const scopeLbl = json.scope === 'full' ? 'mod penuh' : 'paparan awam';
     showFetchBanner('ok',
-      `✅ ${allStudents.length} rekod pelajar dimuatkan dari Google Sheets (data terkini).`);
+      `✅ ${allStudents.length} rekod pelajar dimuatkan dari Google Sheets (${scopeLbl}).`);
   } catch (err) {
     // Fallback: cuba localStorage
     loadSavedData();
     renderManagementDashboard();
     buildProgramFilter();
+    buildSem3KpFilter();
     if (allStudents.length > 0) {
       showFetchBanner('warn',
-        `⚠️ Gagal sambung ke Google Sheets (${err.message}). Memaparkan cache tempatan.`);
+        `⚠️ Gagal sambung ke Google Sheets (${escapeHtml(err.message)}). Memaparkan cache tempatan.`);
     } else {
       showFetchBanner('error',
-        `❌ Gagal muatkan data dari Google Sheets: ${err.message}. Sila semak konfigurasi SHEETS_API_URL.`);
+        `❌ Gagal muatkan data dari Google Sheets: ${escapeHtml(err.message)}. Sila semak konfigurasi SHEETS_API_URL.`);
     }
   }
 }
@@ -776,6 +887,7 @@ async function fetchDataFromGitHub() {
     loadSavedData();
     renderManagementDashboard();
     buildProgramFilter();
+    buildSem3KpFilter();
     if (allStudents.length === 0) {
       showFetchBanner('warn',
         '⚠️ Tiada data. Sila konfigurasi <code>SHEETS_API_URL</code> atau muat naik fail Excel melalui tab Admin.');
@@ -799,6 +911,7 @@ async function fetchDataFromGitHub() {
     loadSavedData();
     renderManagementDashboard();
     buildProgramFilter();
+    buildSem3KpFilter();
     if (allStudents.length > 0) {
       showFetchBanner('warn', `⚠️ Gagal sambung ke GitHub (${err.message}). Memaparkan cache tempatan.`);
     } else {
@@ -811,15 +924,23 @@ async function fetchDataFromGitHub() {
    HANTAR KEMASKINI MONITORING KE GOOGLE SHEETS
    ═══════════════════════════════════════════════ */
 async function pushMonitoringToSheets(noPend, monData, cohort = 'li') {
-  if (!SHEETS_API_URL) return;
+  if (!SHEETS_API_URL) return { ok: true, localOnly: true };
+  if (!adminToken) return { ok: false, authError: true, error: 'Sesi admin tidak sah.' };
   try {
-    const adminName = document.getElementById('adminNameDisplay')?.textContent || 'Admin';
     const body = cohort === 'sem3'
-      ? JSON.stringify({ type: 'sem3_update', noPend, sem3: monData, kemaskiniOleh: adminName })
-      : JSON.stringify({ noPend, monitoring: monData, kemaskiniOleh: adminName });
-    await fetch(SHEETS_API_URL, { method: 'POST', redirect: 'follow', body });
+      ? JSON.stringify({ type: 'sem3_update', token: adminToken, noPend, sem3: monData })
+      : JSON.stringify({ token: adminToken, noPend, monitoring: monData });
+    const res = await fetch(SHEETS_API_URL, { method: 'POST', redirect: 'follow', body });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const json = await res.json().catch(() => null);
+    if (json && json.ok === false) {
+      if (json.authError) return { ok: false, authError: true, error: json.error || 'Sesi tamat.' };
+      return { ok: false, error: json.error || 'Ralat pelayan' };
+    }
+    return { ok: true };
   } catch (err) {
     console.warn('Gagal sync ke Sheets:', err.message);
+    return { ok: false, error: err.message };
   }
 }
 
@@ -892,19 +1013,50 @@ function setCohort(cohort) {
   if (tSem3) tSem3.classList.toggle('hidden', isLi);
 
   if (isLi) {
+    buildAdminProgramFilter();
+    resetAdminFilters();
     renderAdminTable();
   } else {
+    buildAdminProgramFilter();
+    buildSem3KpFilter();
+    resetAdminFilters();
     renderSem3AdminTable();
     renderSem3ManagementKpi();
   }
 }
 
+function resetAdminFilters() {
+  const s = document.getElementById('adminTableSearch');
+  const p = document.getElementById('adminTableProgram');
+  const st = document.getElementById('adminTableStatus');
+  if (s) s.value = '';
+  if (p) p.value = '';
+  if (st) st.value = '';
+}
+
+function buildSem3KpFilter() {
+  const sel = document.getElementById('kpSem3UnitFilter');
+  if (!sel) return;
+  const current  = sel.value;
+  const programs = [...new Set(sem3Students.map(s => (s.program || '').trim()).filter(Boolean))].sort();
+  sel.innerHTML  = '<option value="">SEMUA PROGRAM (KESELURUHAN PRA-LI)</option>';
+  programs.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p;
+    if (p === current) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
 function renderSem3ManagementKpi() {
-  const total = sem3Students.length;
+  const filterProg = (document.getElementById('kpSem3UnitFilter')?.value || '');
+  const list  = filterProg ? sem3Students.filter(s => (s.program || '').trim() === filterProg) : sem3Students;
+  const total = list.length;
   const pct   = n => total ? Math.round(n/total*100)+'%' : '–';
-  const t1    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat1)).length;
-  const t2    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat2)).length;
-  const bj    = sem3Students.filter(s => isDone((sem3Map[s.noPend]||{}).bjpli)).length;
+  const t1    = list.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat1)).length;
+  const t2    = list.filter(s => isDone((sem3Map[s.noPend]||{}).taklimat2)).length;
+  const bj    = list.filter(s => isDone((sem3Map[s.noPend]||{}).bjpli)).length;
 
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set('mgmtSem3KpiT1',    pct(t1));  set('mgmtSem3KpiT1Sub',  `${t1} / ${total} pelajar`);
@@ -915,7 +1067,7 @@ function renderSem3ManagementKpi() {
   const tbody = document.getElementById('tbodySem3Summary');
   if (!tbody) return;
   const groups = {};
-  sem3Students.forEach(s => {
+  list.forEach(s => {
     const p = s.program || 'Lain';
     if (!groups[p]) groups[p] = { total:0, t1:0, t2:0, bj:0 };
     const m = sem3Map[s.noPend] || {};
@@ -935,7 +1087,7 @@ function renderSem3ManagementKpi() {
     const progCode = Object.entries(PROGRAM_NAMES).find(([,v]) => v.toUpperCase() === p.toUpperCase());
     const shortName = progCode ? `${progCode[0]}: ${p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'')}` : p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'');
     return `<tr>
-      <td class="px-3 py-2 font-semibold text-slate-800">${shortName}</td>
+      <td class="px-3 py-2 font-semibold text-slate-800">${escapeHtml(shortName)}</td>
       <td class="px-3 py-2 text-center font-bold">${g.total}</td>
       <td class="px-3 py-2 min-w-[100px]">${bar(g.total?Math.round(g.t1/g.total*100):0)}</td>
       <td class="px-3 py-2 min-w-[100px]">${bar(g.total?Math.round(g.t2/g.total*100):0)}</td>
@@ -949,26 +1101,59 @@ function renderSem3ManagementKpi() {
    ═══════════════════════════════════════════════ */
 function openPinGate(tab) {
   _pendingPinTab = tab;
-  const labels = { pengurusan: 'Pengurusan & Ketua Program', prali: 'Pra-LI' };
+  const labels = { pengurusan: 'Pengurusan & Ketua Program' };
   document.getElementById('pinGateTabLabel').textContent = labels[tab] || tab;
   document.getElementById('pinInput').value = '';
-  document.getElementById('pinError').classList.add('hidden');
+  const errEl = document.getElementById('pinError');
+  errEl.classList.add('hidden');
+  errEl.textContent = '❌ PIN tidak tepat. Cuba semula.';
   document.getElementById('pinGate').classList.add('open');
   setTimeout(() => document.getElementById('pinInput').focus(), 100);
 }
 
-function submitPin() {
+async function submitPin() {
   const entered = document.getElementById('pinInput').value.trim();
-  if (entered === kpPin) {
+  const errEl   = document.getElementById('pinError');
+  const btn     = document.getElementById('pinSubmitBtn');
+  if (!entered) {
+    errEl.textContent = '❌ Sila masukkan PIN.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!SHEETS_API_URL) {
+    errEl.textContent = '⚠️ SHEETS_API_URL belum dikonfigur untuk pengesahan server.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+  if (btn) { btn.disabled = true; btn.textContent = 'Menyemak…'; }
+  try {
+    const res = await fetch(SHEETS_API_URL, {
+      method  : 'POST',
+      redirect: 'follow',
+      body    : JSON.stringify({ type: 'login_kp', pin: entered })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.ok) {
+      errEl.textContent = `❌ ${json.error || 'PIN tidak tepat. Cuba semula.'}`;
+      errEl.classList.remove('hidden');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinInput').focus();
+      return;
+    }
+    kpToken = json.token || '';
+    sessionStorage.setItem('kkkt_kp_token', kpToken);
     if (_pendingPinTab === 'pengurusan') pinUnlocked = true;
-    if (_pendingPinTab === 'prali')      praliPinUnlocked = true;
+    applyServerDataset(json);
     document.getElementById('pinGate').classList.remove('open');
     switchTab(_pendingPinTab);
     _pendingPinTab = '';
-  } else {
-    document.getElementById('pinError').classList.remove('hidden');
-    document.getElementById('pinInput').value = '';
-    document.getElementById('pinInput').focus();
+  } catch (err) {
+    errEl.textContent = `⚠️ Gagal menyambung ke server (${err.message}).`;
+    errEl.classList.remove('hidden');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Masuk'; }
   }
 }
 
@@ -1028,9 +1213,19 @@ function loadExcelFile(event) {
       saveData();
       renderManagementDashboard();
       buildProgramFilter();
+      buildSem3KpFilter();
+      if (isAdmin) {
+        buildAdminProgramFilter();
+        if (currentCohort === 'sem3') {
+          renderSem3AdminTable();
+          renderSem3ManagementKpi();
+        } else {
+          renderAdminTable();
+        }
+      }
     } catch(err) {
       document.getElementById('excelLoadStatus').innerHTML =
-        `<span class="text-red-700">❌ Gagal: ${err.message}</span>`;
+        `<span class="text-red-700">❌ Gagal: ${escapeHtml(err.message)}</span>`;
     }
   };
   reader.readAsArrayBuffer(file);
@@ -1038,48 +1233,83 @@ function loadExcelFile(event) {
 
 function parseExcelWorkbook(wb) {
   allStudents = [];
-  // Parse MASTER sheet
-  const masterSheet = wb.Sheets['MASTER'] || wb.Sheets[wb.SheetNames[0]];
+  // Parse MASTER sheet (atau MONITORING / Pemantauan LI - auto-detect Format A vs B)
+  const masterSheetName = wb.SheetNames.includes('MASTER') ? 'MASTER' : wb.SheetNames[0];
+  const masterSheet = wb.Sheets[masterSheetName];
   const rows = XLSX.utils.sheet_to_json(masterSheet, { header: 1, defval: '' });
   // Find header row
-  let hdrIdx = rows.findIndex(r => String(r[0]).toLowerCase() === 'bil');
-  if (hdrIdx < 0) hdrIdx = 1; // fallback row 2 (0-indexed=1)
+  let hdrIdx = rows.findIndex(r => String(r[0]).trim().toLowerCase() === 'bil');
+  if (hdrIdx < 0) hdrIdx = masterSheetName === 'MONITORING' ? 0 : 1;
+  const hdrRow = rows[hdrIdx] || [];
+  const isFormatA = masterSheetName === 'MONITORING'
+    || masterSheetName === 'Pemantauan LI'
+    || (String(hdrRow[1] || '').toLowerCase().includes('nama') && String(hdrRow[2] || '').toLowerCase().includes('pendaftaran'));
+
   for (let i = hdrIdx + 1; i < rows.length; i++) {
     const r = rows[i];
-    if (!r[2]) continue; // skip blank student name
-    allStudents.push({
-      bil    : r[0],
-      sesi   : r[1],
-      nama   : String(r[2]).trim(),
-      institusi: r[3],
-      noPend : String(r[4]).trim(),
-      program: String(r[5]).trim(),
-      telPelajar: r[6],
-      namaPenyelia: r[7],
-      emelPenyelia: r[8],
-      namaSyarikat: r[9],
-      alamatSyarikat: r[10],
-      negeri : String(r[11] || '').trim(),
-      telSyarikat: r[12],
-      kategori: String(r[13] || '').trim(),
-      bidang  : r[14]
-    });
-    // init monitoring entry if not exists
-    const key = String(r[4]).trim();
-    if (!monitoringMap[key]) {
-      monitoringMap[key] = { kad:'', pantau1:'', pantau2:'', pantauPP:'', pemantauNama:'', pantau4:'', bukuLog:'', d1:'', d2:'' };
+    if (isFormatA) {
+      // FORMAT A (MONITORING / Pemantauan LI): Bil(0) Nama(1) NoPend(2) Program(3) Tel(4) Penyelia(5) Syarikat(6) Negeri(7) Kategori(8)
+      if (!r[1]) continue;
+      const key = String(r[2] || '').trim();
+      if (!key) continue;
+      allStudents.push({
+        bil           : r[0],
+        sesi          : '',
+        nama          : String(r[1]).trim(),
+        institusi     : '',
+        noPend        : key,
+        program       : String(r[3] || '').trim(),
+        telPelajar    : r[4],
+        namaPenyelia  : r[5],
+        emelPenyelia  : '',
+        namaSyarikat  : r[6],
+        alamatSyarikat: '',
+        negeri        : String(r[7] || '').trim(),
+        telSyarikat   : '',
+        kategori      : String(r[8] || '').trim(),
+        bidang        : ''
+      });
+      if (!monitoringMap[key]) {
+        monitoringMap[key] = { kad:'', pantau1:'', pantau2:'', pantauPP:'', pemantauNama:'', pantau4:'', bukuLog:'', d1:'', d2:'' };
+      }
+    } else {
+      // FORMAT B (MASTER)
+      if (!r[2]) continue; // skip blank student name
+      const key = String(r[4] || '').trim();
+      if (!key) continue;
+      allStudents.push({
+        bil    : r[0],
+        sesi   : r[1],
+        nama   : String(r[2]).trim(),
+        institusi: r[3],
+        noPend : key,
+        program: String(r[5] || '').trim(),
+        telPelajar: r[6],
+        namaPenyelia: r[7],
+        emelPenyelia: r[8],
+        namaSyarikat: r[9],
+        alamatSyarikat: r[10],
+        negeri : String(r[11] || '').trim(),
+        telSyarikat: r[12],
+        kategori: String(r[13] || '').trim(),
+        bidang  : r[14]
+      });
+      // init monitoring entry if not exists
+      if (!monitoringMap[key]) {
+        monitoringMap[key] = { kad:'', pantau1:'', pantau2:'', pantauPP:'', pemantauNama:'', pantau4:'', bukuLog:'', d1:'', d2:'' };
+      }
     }
   }
 
   // Parse individual program sheets for monitoring data
   // 'MONITORING' sheet digunakan apabila fail dieksport semula dari dashboard ini
-  const programSheets = ['SAU','SKE','STP','STS','SFP','SKEcS','MONITORING'];
+  const programSheets = ['SAU','SKE','STP','STS','SFP','SKEcS','MONITORING','Pemantauan LI'];
   programSheets.forEach(sheetName => {
     if (!wb.Sheets[sheetName]) return;
     const pRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
     // Header row: Bil, Nama Pelajar, No. Pendaftaran, No. Telefon, Nama Penyelia, Nama Syarikat, Alamat Syarikat, Negeri, No. Telefon, Kad Lapor, Pantau1, Pantau2, PantauPP, NamaPemantau, Pantau4, BukuLog, D1, D2
-    // Sheet MONITORING (eksport dari dashboard) hanya ada 1 baris header (row 0), data mula dari row 1
-    const dataStart = sheetName === 'MONITORING' ? 1 : 2;
+    // Sheet MONITORING / Pemantauan LI hanya ada 1 baris header (row 0), data mula dari row 1
+    const dataStart = (sheetName === 'MONITORING' || sheetName === 'Pemantauan LI') ? 1 : 2;
     for (let i = dataStart; i < pRows.length; i++) {
       const r = pRows[i];
       const key = String(r[2] || '').trim(); // No. Pendaftaran
@@ -1127,24 +1357,41 @@ function parseExcelWorkbook(wb) {
 }
 
 /* ═══════════════════════════════════════════════
-   STATUS BADGE HELPER
+   STATUS BADGE & COMPLETION HELPERS
    ═══════════════════════════════════════════════ */
+const LI_CHECK_KEYS = ['kad','pantau1','pantau2','pantauPP','pantau4','bukuLog','d1','d2'];
+const LI_TABLE_KEYS = ['kad','pantauPP','bukuLog','d1','d2'];
+
+function getStatusState(val) {
+  if (val === null || val === undefined) return 'belum';
+  const raw = String(val).trim();
+  if (!raw || raw === '-' || raw === '–') return 'belum';
+  const v = raw.toUpperCase();
+  if (['BELUM','TIDAK','NO','N','0','TIADA','X','TIDAK HADIR','BELUM HANTAR','BELUM SELESAI'].includes(v)) {
+    return 'belum';
+  }
+  if (v.includes('DALAM') || v.includes('PROSES') || v.includes('PENDING') || v.includes('SEBAHAGIAN')) {
+    return 'proses';
+  }
+  return 'selesai';
+}
+
 function statusBadge(val) {
-  if (!val || val === '' || val === '-') return '<span class="badge-belum text-[10px] px-2 py-0.5 rounded-full font-semibold">Belum</span>';
-  const v = String(val).toUpperCase();
-  if (v.includes('√') || v.includes('✓') || v === '1' || v === 'YA' || v === 'SELESAI' || v === 'HANTAR' || v === 'SUDAH' || v === 'Y' || v === 'DONE' || v.startsWith('TARIKH') || /\d{1,2}[\/\-]\d{1,2}/.test(v)) {
-    return '<span class="badge-selesai text-[10px] px-2 py-0.5 rounded-full font-semibold">✓ Selesai</span>';
-  }
-  if (v.includes('DALAM') || v === 'PROSES' || v === 'PENDING' || v === 'DALAM PROSES') {
-    return '<span class="badge-proses text-[10px] px-2 py-0.5 rounded-full font-semibold">⏳ Proses</span>';
-  }
-  // Any non-empty value = selesai
+  const state = getStatusState(val);
+  if (state === 'belum')  return '<span class="badge-belum text-[10px] px-2 py-0.5 rounded-full font-semibold">Belum</span>';
+  if (state === 'proses') return '<span class="badge-proses text-[10px] px-2 py-0.5 rounded-full font-semibold">⏳ Proses</span>';
   return '<span class="badge-selesai text-[10px] px-2 py-0.5 rounded-full font-semibold">✓ Selesai</span>';
 }
 
 function isDone(val) {
-  if (!val || val === '' || val === '-') return false;
-  return true;
+  return getStatusState(val) === 'selesai';
+}
+
+function getStudentProgramKey(s) {
+  const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU'
+    ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]`
+    : '';
+  return (s.program || '').trim() + campus;
 }
 
 /* Split a concatenated address string into clean lines.
@@ -1168,16 +1415,15 @@ function splitAddress(raw) {
    ═══════════════════════════════════════════════ */
 function buildProgramFilter() {
   const sel = document.getElementById('kpUnitFilter');
-  // Build unique "program|institusi" groups so multi-campus same-program groups are distinct
-  const groups = [...new Set(allStudents.map(s => {
-    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
-    return s.program + campus;
-  }))].sort();
+  const current = sel.value;
+  // Build unique "program [Caw. X]" groups so multi-campus same-program groups are distinct
+  const groups = [...new Set(allStudents.map(s => getStudentProgramKey(s)).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">SEMUA UNIT / PROGRAM (KESELURUHAN KKKT)</option>';
   groups.forEach(g => {
     const opt = document.createElement('option');
     opt.value = g;
     opt.textContent = g;
+    if (g === current) opt.selected = true;
     sel.appendChild(opt);
   });
 }
@@ -1187,10 +1433,7 @@ function buildProgramFilter() {
    ═══════════════════════════════════════════════ */
 function renderManagementDashboard() {
   const filterProg = document.getElementById('kpUnitFilter').value;
-  const students   = filterProg ? allStudents.filter(s => {
-    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
-    return (s.program + campus) === filterProg;
-  }) : allStudents;
+  const students   = filterProg ? allStudents.filter(s => getStudentProgramKey(s) === filterProg) : allStudents;
   const total      = students.length;
 
   // Compute stats
@@ -1217,7 +1460,7 @@ function renderManagementDashboard() {
   document.getElementById('kpiBorangSub').textContent = `${borangCount} / ${total} pelajar`;
 
   renderCharts(students);
-  renderProgramSummary();
+  renderProgramSummary(students);
 }
 
 /* ═══════════════════════════════════════════════
@@ -1290,10 +1533,10 @@ function renderCharts(students) {
 /* ═══════════════════════════════════════════════
    PROGRAM SUMMARY TABLE
    ═══════════════════════════════════════════════ */
-function renderProgramSummary() {
+function renderProgramSummary(students = allStudents) {
   const tbody = document.getElementById('tbodyProgramSummary');
   const progGroups = {};
-  allStudents.forEach(s => {
+  students.forEach(s => {
     const p = s.program || 'Lain';
     if (!progGroups[p]) progGroups[p] = { total:0, kad:0, pantauPP:0, bukuLog:0 };
     const m = monitoringMap[s.noPend] || {};
@@ -1319,7 +1562,7 @@ function renderProgramSummary() {
       ? `${progCode[0]}: ${p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'')}`
       : p.replace(/^SIJIL TEKNOLOGI /i,'').replace(/^SIJIL /i,'');
     return `<tr>
-      <td class="px-3 py-2 font-semibold text-slate-800">${shortName}</td>
+      <td class="px-3 py-2 font-semibold text-slate-800">${escapeHtml(shortName)}</td>
       <td class="px-3 py-2 text-center font-bold text-slate-900">${g.total}</td>
       <td class="px-3 py-2 min-w-[100px]">${bar(kadPct)}</td>
       <td class="px-3 py-2 min-w-[100px]">${bar(pantauPct)}</td>
@@ -1345,33 +1588,54 @@ const SEM3_ADMIN_PAGE_SIZE = 50;
 function buildAdminProgramFilter() {
   const sel = document.getElementById('adminTableProgram');
   if (!sel) return;
-  const groups = [...new Set(allStudents.map(s => {
-    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
-    return s.program + campus;
-  }))].sort();
+  const current = sel.value;
+  let groups;
+  if (currentCohort === 'sem3') {
+    groups = [...new Set(sem3Students.map(s => (s.program || '').trim()).filter(Boolean))].sort();
+  } else {
+    groups = [...new Set(allStudents.map(s => getStudentProgramKey(s)).filter(Boolean))].sort();
+  }
   sel.innerHTML = '<option value="">Semua Program</option>';
   groups.forEach(g => {
     const opt = document.createElement('option');
     opt.value = g; opt.textContent = g;
+    if (g === current) opt.selected = true;
     sel.appendChild(opt);
   });
 }
 
 function filterAdminTable() {
-  const q       = (document.getElementById('adminTableSearch').value || '').toLowerCase();
+  const q       = (document.getElementById('adminTableSearch').value || '').toLowerCase().trim();
   const prog    = document.getElementById('adminTableProgram').value;
   const status  = document.getElementById('adminTableStatus').value;
 
+  if (currentCohort === 'sem3') {
+    sem3AdminFilteredRows = sem3Students.filter(s => {
+      const m = sem3Map[s.noPend] || {};
+      const matchText = !q || (s.nama || '').toLowerCase().includes(q) || (s.noPend || '').toLowerCase().includes(q) || (s.program || '').toLowerCase().includes(q);
+      const matchProg = !prog || (s.program || '').trim() === prog;
+      const doneCount = ['taklimat1','taklimat2','bjpli'].filter(k => isDone(m[k])).length;
+      let matchStatus = true;
+      if (status === 'selesai') matchStatus = doneCount === 3;
+      if (status === 'belum')   matchStatus = doneCount === 0;
+      if (status === 'proses')  matchStatus = doneCount > 0 && doneCount < 3;
+      return matchText && matchProg && matchStatus;
+    });
+    sem3AdminCurrentPage = 1;
+    renderSem3AdminTablePage();
+    return;
+  }
+
   adminFilteredRows = allStudents.filter(s => {
-    const campus = s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? ` [${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}]` : '';
-    const progKey = s.program + campus;
+    const progKey = getStudentProgramKey(s);
     const m = monitoringMap[s.noPend] || {};
     const matchText = !q || s.nama.toLowerCase().includes(q) || s.noPend.toLowerCase().includes(q) || (s.namaSyarikat||'').toLowerCase().includes(q);
     const matchProg = !prog || progKey === prog;
+    const doneCount = LI_TABLE_KEYS.filter(k => isDone(m[k])).length;
     let matchStatus = true;
-    if (status === 'selesai') matchStatus = isDone(m.kad) && isDone(m.pantauPP) && isDone(m.bukuLog) && isDone(m.d1) && isDone(m.d2);
-    if (status === 'belum')   matchStatus = !isDone(m.kad) && !isDone(m.pantauPP) && !isDone(m.bukuLog);
-    if (status === 'proses')  matchStatus = (isDone(m.kad)||isDone(m.pantauPP)||isDone(m.bukuLog)) && !(isDone(m.kad)&&isDone(m.pantauPP)&&isDone(m.bukuLog)&&isDone(m.d1)&&isDone(m.d2));
+    if (status === 'selesai') matchStatus = doneCount === LI_TABLE_KEYS.length;
+    if (status === 'belum')   matchStatus = doneCount === 0;
+    if (status === 'proses')  matchStatus = doneCount > 0 && doneCount < LI_TABLE_KEYS.length;
     return matchText && matchProg && matchStatus;
   });
   adminCurrentPage = 1;
@@ -1406,23 +1670,23 @@ function renderAdminTablePage() {
     const pct = Math.round(doneCount / 5 * 100);
     const progShort = s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
     const campusTag = s.institusi && s.institusi.includes('CAW')
-      ? `<br/><span class="text-[9px] text-indigo-600 font-semibold bg-indigo-50 px-1 rounded">${s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. ')}</span>`
+      ? `<br/><span class="text-[9px] text-indigo-600 font-semibold bg-indigo-50 px-1 rounded">${escapeHtml(s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. '))}</span>`
       : '';
     return `<tr class="border-b border-slate-100 hover:bg-blue-50/30">
       <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
       <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
-        ${s.nama}<br/><span class="text-[10px] text-slate-400 font-normal">${s.noPend}</span>
+        ${escapeHtml(s.nama)}<br/><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(s.noPend)}</span>
       </td>
-      <td class="px-3 py-2 text-[11px] text-slate-500">${s.noPend}</td>
-      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[120px] leading-tight">${progShort}${campusTag}</td>
-      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[160px] leading-tight">${s.namaSyarikat||'–'}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-500">${escapeHtml(s.noPend)}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[120px] leading-tight">${escapeHtml(progShort)}${campusTag}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[160px] leading-tight">${escapeHtml(s.namaSyarikat||'–')}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.kad)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.pantauPP)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.bukuLog)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.d1)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.d2)}</td>
       <td class="px-3 py-2 text-center">
-        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','li')"
+        <button data-edit-nopend="${escapeHtml(s.noPend)}" data-edit-nama="${escapeHtml(s.nama)}" data-edit-cohort="li"
                 class="bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
           ✏️ Edit
         </button>
@@ -1479,15 +1743,15 @@ function renderSem3AdminTablePage() {
     return `<tr class="border-b border-slate-100 hover:bg-indigo-50/30">
       <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
       <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
-        ${s.nama}<br/><span class="text-[10px] text-slate-400 font-normal">${s.noPend}</span>
+        ${escapeHtml(s.nama)}<br/><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(s.noPend)}</span>
       </td>
-      <td class="px-3 py-2 text-[11px] text-slate-500">${s.noPend}</td>
-      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[140px] leading-tight">${progShort}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-500">${escapeHtml(s.noPend)}</td>
+      <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[140px] leading-tight">${escapeHtml(progShort)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.taklimat1)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.taklimat2)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.bjpli)}</td>
       <td class="px-3 py-2 text-center">
-        <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','sem3')"
+        <button data-edit-nopend="${escapeHtml(s.noPend)}" data-edit-nama="${escapeHtml(s.nama)}" data-edit-cohort="sem3"
                 class="bg-indigo-700 hover:bg-indigo-800 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
           ✏️ Edit
         </button>
@@ -1543,32 +1807,32 @@ function cariPelajar() {
       { lbl:'Borang Maklumbalas D1',   val:m.d1        },
       { lbl:'Borang Maklumbalas D2',   val:m.d2        },
     ];
-    const doneCount = items.filter(i => isDone(i.val)).length;
-    const pct = Math.round(doneCount/9*100);
+    const doneCount = LI_CHECK_KEYS.filter(k => isDone(m[k])).length;
+    const pct = Math.round(doneCount / LI_CHECK_KEYS.length * 100);
     return `<div class="bg-white border border-slate-200 rounded-2xl p-5 mb-4">
       <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
         <div>
           <span class="inline-block text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full mb-1">🏢 Pelajar LI Aktif</span>
-          <p class="text-base font-extrabold text-slate-900">${s.nama}</p>
-          <p class="text-xs text-slate-500">${s.noPend} &bull; ${s.program}</p>
-          ${s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? `<p class="text-[11px] text-indigo-600 font-semibold mt-0.5">🏫 ${s.institusi}</p>` : ''}
+          <p class="text-base font-extrabold text-slate-900">${escapeHtml(s.nama)}</p>
+          <p class="text-xs text-slate-500">${escapeHtml(s.noPend)} &bull; ${escapeHtml(s.program)}</p>
+          ${s.institusi && s.institusi !== 'KOLEJ KOMUNITI KUALA TERENGGANU' ? `<p class="text-[11px] text-indigo-600 font-semibold mt-0.5">🏫 ${escapeHtml(s.institusi)}</p>` : ''}
         </div>
         <div class="shrink-0 text-right">
           <p class="text-2xl font-extrabold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}%</p>
-          <p class="text-[11px] text-slate-500">${doneCount}/9 item selesai</p>
+          <p class="text-[11px] text-slate-500">${doneCount}/${LI_CHECK_KEYS.length} item selesai</p>
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mb-4">
         <div class="bg-slate-50 rounded-xl p-3">
           <p class="font-bold text-slate-700 mb-1">🏢 Syarikat Penempatan</p>
-          <p class="text-slate-800 font-semibold">${s.namaSyarikat||'–'}</p>
-          ${splitAddress(s.alamatSyarikat).map(line => `<p class="text-slate-500 mt-0.5 leading-snug text-[11px]">${line}</p>`).join('')}
-          ${s.negeri ? `<p class="text-[10px] font-bold text-blue-700 mt-1.5 uppercase tracking-wide">📍 ${s.negeri}</p>` : ''}
+          <p class="text-slate-800 font-semibold">${escapeHtml(s.namaSyarikat||'–')}</p>
+          ${splitAddress(s.alamatSyarikat).map(line => `<p class="text-slate-500 mt-0.5 leading-snug text-[11px]">${escapeHtml(line)}</p>`).join('')}
+          ${s.negeri ? `<p class="text-[10px] font-bold text-blue-700 mt-1.5 uppercase tracking-wide">📍 ${escapeHtml(s.negeri)}</p>` : ''}
         </div>
         <div class="bg-slate-50 rounded-xl p-3">
           <p class="font-bold text-slate-700 mb-1">👨‍🏫 Penyelia Pensyarah</p>
-          <p class="text-slate-800 font-semibold">${s.namaPenyelia||'–'}</p>
-          <p class="text-slate-500 mt-0.5">${s.emelPenyelia||''}</p>
+          <p class="text-slate-800 font-semibold">${escapeHtml(s.namaPenyelia||'–')}</p>
+          ${s.emelPenyelia ? `<p class="text-slate-500 mt-0.5">${escapeHtml(s.emelPenyelia)}</p>` : ''}
         </div>
       </div>
       <div class="w-full bg-slate-200 rounded-full h-2 mb-3">
@@ -1576,8 +1840,8 @@ function cariPelajar() {
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${items.map(i => `<div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2 text-xs">
-          <span class="text-slate-600 font-medium">${i.lbl}</span>
-          ${i.lbl === 'Nama Pemantau' ? `<span class="text-slate-700 font-semibold text-right">${i.val||'–'}</span>` : statusBadge(i.val)}
+          <span class="text-slate-600 font-medium">${escapeHtml(i.lbl)}</span>
+          ${i.lbl === 'Nama Pemantau' ? `<span class="text-slate-700 font-semibold text-right">${escapeHtml(i.val||'–')}</span>` : statusBadge(i.val)}
         </div>`).join('')}
       </div>
     </div>`;
@@ -1597,8 +1861,8 @@ function cariPelajar() {
       <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
         <div>
           <span class="inline-block text-[10px] font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full mb-1">🎓 Pra-LI (Semester 3)</span>
-          <p class="text-base font-extrabold text-slate-900">${s.nama}</p>
-          <p class="text-xs text-slate-500">${s.noPend} &bull; ${s.program}</p>
+          <p class="text-base font-extrabold text-slate-900">${escapeHtml(s.nama)}</p>
+          <p class="text-xs text-slate-500">${escapeHtml(s.noPend)} &bull; ${escapeHtml(s.program)}</p>
         </div>
         <div class="shrink-0 text-right">
           <p class="text-2xl font-extrabold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}%</p>
@@ -1623,31 +1887,81 @@ function cariPelajar() {
 /* ═══════════════════════════════════════════════
    ADMIN – LOG MASUK / KELUAR
    ═══════════════════════════════════════════════ */
-function adminLogin() {
-  const user = document.getElementById('adminUser').value.trim();
-  const pass = document.getElementById('adminPass').value;
-  if (!user || pass !== adminPassword) {
-    document.getElementById('loginError').classList.remove('hidden');
+async function adminLogin() {
+  const user  = document.getElementById('adminUser').value.trim();
+  const pass  = document.getElementById('adminPass').value;
+  const errEl = document.getElementById('loginError');
+  const btn   = document.getElementById('adminLoginBtn');
+  if (!user || !pass) {
+    errEl.textContent = 'Sila isi nama pengguna dan kata laluan.';
+    errEl.classList.remove('hidden');
     return;
   }
-  document.getElementById('loginError').classList.add('hidden');
-  isAdmin = true;
-  document.getElementById('adminLoginPanel').classList.add('hidden');
-  document.getElementById('adminPanel').classList.remove('hidden');
-  document.getElementById('adminNameDisplay').textContent = user;
-  document.getElementById('adminNoticeForm').classList.remove('hidden');
-  buildAdminProgramFilter();
-  renderAdminTable();
+  if (!SHEETS_API_URL) {
+    errEl.textContent = 'SHEETS_API_URL belum dikonfigur untuk pengesahan server.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+  if (btn) { btn.disabled = true; btn.textContent = 'Menyemak…'; }
+  try {
+    const res = await fetch(SHEETS_API_URL, {
+      method  : 'POST',
+      redirect: 'follow',
+      body    : JSON.stringify({ type: 'login_admin', user, pass })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.ok) {
+      errEl.textContent = json.error || 'Nama pengguna atau kata laluan tidak tepat.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    adminToken    = json.token || '';
+    adminUserName = json.user  || user;
+    isAdmin       = true;
+    pinUnlocked   = true;
+    sessionStorage.setItem('kkkt_admin_token', adminToken);
+    sessionStorage.setItem('kkkt_admin_user', adminUserName);
+    document.getElementById('adminLoginPanel').classList.add('hidden');
+    document.getElementById('adminPanel').classList.remove('hidden');
+    document.getElementById('adminNameDisplay').textContent = adminUserName;
+    document.getElementById('adminNoticeForm').classList.remove('hidden');
+    applyServerDataset(json);
+    renderNotices();
+  } catch (err) {
+    errEl.textContent = `Gagal menyambung ke server (${err.message}).`;
+    errEl.classList.remove('hidden');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Log Masuk'; }
+  }
 }
 
-function adminLogout() {
+async function adminLogout() {
+  const tok = adminToken;
+  if (SHEETS_API_URL && tok) {
+    fetch(SHEETS_API_URL, {
+      method  : 'POST',
+      redirect: 'follow',
+      body    : JSON.stringify({ type: 'logout', token: tok })
+    }).catch(() => {});
+  }
   isAdmin = false;
-  pinUnlocked = false;  // reset PIN session on logout
+  pinUnlocked = false;
+  adminToken = '';
+  adminUserName = '';
+  kpToken = '';
+  sessionStorage.removeItem('kkkt_admin_token');
+  sessionStorage.removeItem('kkkt_admin_user');
+  sessionStorage.removeItem('kkkt_kp_token');
   document.getElementById('adminPanel').classList.add('hidden');
   document.getElementById('adminLoginPanel').classList.remove('hidden');
   document.getElementById('adminUser').value = '';
   document.getElementById('adminPass').value = '';
   document.getElementById('adminNoticeForm').classList.add('hidden');
+  renderNotices();
+  // Muat semula data awam supaya nombor telefon / e-mel tidak kekal dalam memori
+  if (SHEETS_API_URL) fetchDataFromSheets();
 }
 
 /* ═══════════════════════════════════════════════
@@ -1678,14 +1992,14 @@ function adminCari() {
         return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
           <div class="flex-1 min-w-0">
             <span class="inline-block text-[10px] font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full mb-1">🎓 Pra-LI Sem 3</span>
-            <p class="text-sm font-extrabold text-slate-900 truncate">${s.nama}</p>
-            <p class="text-[11px] text-slate-500">${s.noPend} &bull; ${(s.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</p>
+            <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(s.nama)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(s.noPend)} &bull; ${escapeHtml((s.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ',''))}</p>
             <div class="flex items-center gap-2 mt-1.5">
               <div class="flex-1 bg-slate-200 rounded-full h-1.5 max-w-[120px]"><div class="h-1.5 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
               <span class="text-[10px] font-bold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}% (${doneCount}/3)</span>
             </div>
           </div>
-          <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','sem3')"
+          <button data-edit-nopend="${escapeHtml(s.noPend)}" data-edit-nama="${escapeHtml(s.nama)}" data-edit-cohort="sem3"
                   class="shrink-0 bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
             ✏️ Edit
           </button>
@@ -1695,18 +2009,18 @@ function adminCari() {
     div.innerHTML = `<p class="text-xs text-slate-500 mb-3">${found.length} rekod dijumpai. Klik <strong>✏️ Edit</strong> untuk kemaskini.</p>` +
       found.map(s => {
         const m = monitoringMap[s.noPend] || {};
-        const doneCount = ['kad','pantau1','pantau2','pantauPP','pantau4','bukuLog','d1','d2'].filter(k => isDone(m[k])).length;
-        const pct = Math.round(doneCount/8*100);
+        const doneCount = LI_CHECK_KEYS.filter(k => isDone(m[k])).length;
+        const pct = Math.round(doneCount / LI_CHECK_KEYS.length * 100);
         return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-extrabold text-slate-900 truncate">${s.nama}</p>
-            <p class="text-[11px] text-slate-500">${s.noPend} &bull; ${s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','')}</p>
+            <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(s.nama)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(s.noPend)} &bull; ${escapeHtml(s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ',''))}</p>
             <div class="flex items-center gap-2 mt-1.5">
               <div class="flex-1 bg-slate-200 rounded-full h-1.5 max-w-[120px]"><div class="h-1.5 rounded-full ${pct===100?'bg-green-500':pct>=50?'bg-yellow-500':'bg-red-400'}" style="width:${pct}%"></div></div>
               <span class="text-[10px] font-bold ${pct===100?'text-green-700':pct>=50?'text-yellow-600':'text-red-600'}">${pct}% (${doneCount}/8)</span>
             </div>
           </div>
-          <button onclick="openEditModal('${s.noPend.replace(/'/g,"\\'")}','${s.nama.replace(/'/g,"\\'")}','li')"
+          <button data-edit-nopend="${escapeHtml(s.noPend)}" data-edit-nama="${escapeHtml(s.nama)}" data-edit-cohort="li"
                   class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
             ✏️ Edit
           </button>
@@ -1755,7 +2069,7 @@ function openEditModal(noPend, nama, cohort = 'li') {
     if (f.type === 'text') {
       return `<div class="toggle-row flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
         <label class="text-xs font-bold text-slate-700 flex-1">${f.label}</label>
-        <input type="text" id="mfld_${f.key}" value="${(m[f.key]||'').replace(/"/g,'&quot;')}"
+        <input type="text" id="mfld_${f.key}" value="${escapeHtml(m[f.key]||'')}"
                placeholder="Nama pemantau…"
                class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs w-44 bg-white" />
       </div>`;
@@ -1822,20 +2136,43 @@ async function saveModalEdit() {
   });
 
   // Simpan ke localStorage (cache) & hantar ke Google Sheets
-  saveData();
-  pushMonitoringToSheets(_modalNoPend, map[_modalNoPend], isSem3 ? 'sem3' : 'li');
+  if (isSem3) {
+    localStorage.setItem('kkkt_sem3_map', JSON.stringify(sem3Map));
+  } else {
+    saveData();
+  }
+
+  const saveBtn = document.getElementById('modalSaveBtn');
+  const msg = document.getElementById('modalSaveMsg');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Menyimpan…'; }
+  msg.className = 'text-xs text-blue-700 font-semibold';
+  msg.textContent = '⏳ Menyimpan rekod…';
+  msg.classList.remove('hidden');
+
+  const syncRes = await pushMonitoringToSheets(_modalNoPend, map[_modalNoPend], isSem3 ? 'sem3' : 'li');
+
+  if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Simpan'; }
 
   if (isSem3) {
     renderSem3ManagementKpi();
-    renderSem3AdminTable();
+    renderSem3AdminTablePage();
   } else {
     renderManagementDashboard();
     renderAdminTablePage();
   }
 
-  const msg = document.getElementById('modalSaveMsg');
-  msg.classList.remove('hidden');
-  setTimeout(() => { msg.classList.add('hidden'); closeEditModal(); }, 1200);
+  if (syncRes.ok) {
+    msg.className = 'text-xs text-emerald-700 font-semibold';
+    msg.textContent = syncRes.localOnly ? '✅ Disimpan (cache tempatan sahaja)' : '✅ Disimpan ke Google Sheets!';
+    setTimeout(() => { msg.classList.add('hidden'); closeEditModal(); }, 1000);
+  } else if (syncRes.authError) {
+    msg.className = 'text-xs text-red-700 font-semibold';
+    msg.textContent = `🔒 ${syncRes.error}`;
+    setTimeout(() => { closeEditModal(); handleAuthExpired(syncRes.error); }, 1000);
+  } else {
+    msg.className = 'text-xs text-amber-700 font-semibold';
+    msg.textContent = `⚠️ Disimpan tempatan, gagal sync ke Sheets (${syncRes.error}).`;
+  }
 }
 
 function closeEditModal() {
@@ -1865,33 +2202,69 @@ function saveEdit(noPend, id) {
 /* ═══════════════════════════════════════════════
    TUKAR KATA LALUAN
    ═══════════════════════════════════════════════ */
-function tukarPassword() {
+async function tukarPassword() {
   const p1 = document.getElementById('newPass1').value;
   const p2 = document.getElementById('newPass2').value;
   const msg = document.getElementById('passMsg');
   if (!p1 || p1 !== p2) { msg.textContent = '❌ Kata laluan tidak sepadan.'; msg.className='text-xs text-red-600'; return; }
   if (p1.length < 6) { msg.textContent = '❌ Kata laluan mestilah sekurang-kurangnya 6 aksara.'; msg.className='text-xs text-red-600'; return; }
-  adminPassword = p1;
-  localStorage.setItem('kkkt_admin_pass', p1);
-  msg.textContent = '✅ Kata laluan berjaya ditukar.';
-  msg.className = 'text-xs text-emerald-700';
-  document.getElementById('newPass1').value = '';
-  document.getElementById('newPass2').value = '';
+  if (!SHEETS_API_URL || !adminToken) { msg.textContent = '🔒 Sila log masuk melalui Google Sheets terlebih dahulu.'; msg.className='text-xs text-red-600'; return; }
+  msg.textContent = '⏳ Menyimpan…'; msg.className='text-xs text-blue-700';
+  try {
+    const res = await fetch(SHEETS_API_URL, {
+      method  : 'POST',
+      redirect: 'follow',
+      body    : JSON.stringify({ type: 'change_admin_pass', token: adminToken, newPass: p1 })
+    });
+    const json = await res.json();
+    if (!json.ok) {
+      if (json.authError) { handleAuthExpired(json.error); return; }
+      msg.textContent = `❌ ${json.error || 'Gagal mengemaskini kata laluan.'}`;
+      msg.className = 'text-xs text-red-600';
+      return;
+    }
+    msg.textContent = '✅ Kata laluan admin berjaya ditukar di server (berkuat kuasa untuk semua peranti).';
+    msg.className = 'text-xs text-emerald-700';
+    document.getElementById('newPass1').value = '';
+    document.getElementById('newPass2').value = '';
+  } catch (err) {
+    msg.textContent = `❌ Ralat rangkaian: ${err.message}`;
+    msg.className = 'text-xs text-red-600';
+  }
 }
 
-function tukarPin() {
+async function tukarPin() {
   const p1  = document.getElementById('newPin1').value.trim();
   const p2  = document.getElementById('newPin2').value.trim();
   const msg = document.getElementById('pinMsg');
   if (!p1 || p1 !== p2) { msg.textContent = '❌ PIN tidak sepadan.'; msg.className = 'text-xs text-red-600'; return; }
   if (p1.length < 4) { msg.textContent = '❌ PIN mestilah sekurang-kurangnya 4 aksara.'; msg.className = 'text-xs text-red-600'; return; }
-  kpPin = p1;
-  pinUnlocked = false; // require re-entry with new PIN
-  localStorage.setItem('kkkt_kp_pin', p1);
-  msg.textContent = '✅ PIN berjaya ditukar.';
-  msg.className = 'text-xs text-emerald-700';
-  document.getElementById('newPin1').value = '';
-  document.getElementById('newPin2').value = '';
+  if (!SHEETS_API_URL || !adminToken) { msg.textContent = '🔒 Sila log masuk melalui Google Sheets terlebih dahulu.'; msg.className = 'text-xs text-red-600'; return; }
+  msg.textContent = '⏳ Menyimpan…'; msg.className='text-xs text-blue-700';
+  try {
+    const res = await fetch(SHEETS_API_URL, {
+      method  : 'POST',
+      redirect: 'follow',
+      body    : JSON.stringify({ type: 'change_kp_pin', token: adminToken, newPin: p1 })
+    });
+    const json = await res.json();
+    if (!json.ok) {
+      if (json.authError) { handleAuthExpired(json.error); return; }
+      msg.textContent = `❌ ${json.error || 'Gagal mengemaskini PIN.'}`;
+      msg.className = 'text-xs text-red-600';
+      return;
+    }
+    pinUnlocked = false;
+    kpToken = '';
+    sessionStorage.removeItem('kkkt_kp_token');
+    msg.textContent = '✅ PIN Pengurusan / KP berjaya ditukar di server (berkuat kuasa untuk semua peranti).';
+    msg.className = 'text-xs text-emerald-700';
+    document.getElementById('newPin1').value = '';
+    document.getElementById('newPin2').value = '';
+  } catch (err) {
+    msg.textContent = `❌ Ralat rangkaian: ${err.message}`;
+    msg.className = 'text-xs text-red-600';
+  }
 }
 
 /* ═══════════════════════════════════════════════
@@ -1913,12 +2286,20 @@ async function addNotice() {
   // Sync ke Google Sheets
   if (SHEETS_API_URL) {
     try {
-      await fetch(SHEETS_API_URL, {
+      const res = await fetch(SHEETS_API_URL, {
         method  : 'POST',
         redirect: 'follow',
-        body    : JSON.stringify({ type: 'notice_add', id: newNotice.id, cat, title, date, desc })
+        body    : JSON.stringify({ type: 'notice_add', token: adminToken, id: newNotice.id, cat, title, date, desc })
       });
-    } catch(e) { console.warn('Gagal sync notis ke Sheets:', e.message); }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json().catch(() => null);
+      if (json && json.ok === false) {
+        if (json.authError) { handleAuthExpired(json.error); return; }
+        throw new Error(json.error || 'Ralat pelayan');
+      }
+    } catch(e) {
+      showFetchBanner('warn', `⚠️ Notis disimpan tempatan, tetapi gagal sync ke Google Sheets (${escapeHtml(e.message)}).`);
+    }
   }
 }
 
@@ -1929,12 +2310,20 @@ async function deleteNotice(id) {
   // Sync ke Google Sheets
   if (SHEETS_API_URL) {
     try {
-      await fetch(SHEETS_API_URL, {
+      const res = await fetch(SHEETS_API_URL, {
         method  : 'POST',
         redirect: 'follow',
-        body    : JSON.stringify({ type: 'notice_delete', id: String(id) })
+        body    : JSON.stringify({ type: 'notice_delete', token: adminToken, id: String(id) })
       });
-    } catch(e) { console.warn('Gagal padam notis dari Sheets:', e.message); }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json().catch(() => null);
+      if (json && json.ok === false) {
+        if (json.authError) { handleAuthExpired(json.error); return; }
+        throw new Error(json.error || 'Ralat pelayan');
+      }
+    } catch(e) {
+      showFetchBanner('warn', `⚠️ Notis dipadam tempatan, tetapi gagal padam dari Google Sheets (${escapeHtml(e.message)}).`);
+    }
   }
 }
 
@@ -1953,13 +2342,13 @@ function renderNotices() {
     <div class="${style[n.cat]||'notice-info bg-blue-50'} rounded-xl p-4 relative">
       <div class="flex items-start justify-between gap-2 mb-1">
         <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/70 border border-current">
-          ${icon[n.cat]||'ℹ️'} ${n.cat}
+          ${icon[n.cat]||'ℹ️'} ${escapeHtml(n.cat)}
         </span>
-        ${isAdmin ? `<button onclick="deleteNotice(${n.id})" class="text-slate-400 hover:text-red-600 text-sm font-bold leading-none ml-auto transition">✕</button>` : ''}
+        ${isAdmin ? `<button data-delete-notice="${escapeHtml(n.id)}" class="text-slate-400 hover:text-red-600 text-sm font-bold leading-none ml-auto transition">✕</button>` : ''}
       </div>
-      <p class="text-sm font-extrabold text-slate-900 mt-2">${n.title}</p>
-      ${n.date ? `<p class="text-[10px] text-slate-500 font-semibold mt-0.5">📅 ${n.date}</p>` : ''}
-      ${n.desc ? `<p class="text-xs text-slate-700 mt-2 leading-relaxed">${n.desc}</p>` : ''}
+      <p class="text-sm font-extrabold text-slate-900 mt-2">${escapeHtml(n.title)}</p>
+      ${n.date ? `<p class="text-[10px] text-slate-500 font-semibold mt-0.5">📅 ${escapeHtml(n.date)}</p>` : ''}
+      ${n.desc ? `<p class="text-xs text-slate-700 mt-2 leading-relaxed">${escapeHtml(n.desc)}</p>` : ''}
     </div>`).join('');
 }
 
@@ -1972,7 +2361,7 @@ function exportExcel() {
                  'Pemantauan Kali 2','Pemantauan Pensyarah','Nama Pemantau','Pemantauan Kali 4',
                  'Buku Log','Borang D1','Borang D2']];
   const filterProg = document.getElementById('kpUnitFilter').value;
-  const students   = filterProg ? allStudents.filter(s=>s.program===filterProg) : allStudents;
+  const students   = filterProg ? allStudents.filter(s => getStudentProgramKey(s) === filterProg) : allStudents;
   students.forEach((s,i) => {
     const m = monitoringMap[s.noPend] || {};
     rows.push([i+1, s.nama, s.noPend, s.program, s.telPelajar, s.namaPenyelia,
@@ -1984,7 +2373,8 @@ function exportExcel() {
   const wb = XLSX.utils.book_new();
   // Sheet dinamakan 'MONITORING' supaya parseExcelWorkbook boleh membacanya semula
   XLSX.utils.book_append_sheet(wb, ws, 'MONITORING');
-  XLSX.writeFile(wb, `PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027${filterProg?'_'+filterProg:''}.xlsx`);
+  const safeProg = filterProg ? '_' + filterProg.replace(/[\\/:*?"<>|\[\]]+/g, '').trim() : '';
+  XLSX.writeFile(wb, `PENETAPAN LATIHAN INDUSTRI PELAJAR SESI 2 2026_2027${safeProg}.xlsx`);
 }
 
 /* ═══════════════════════════════════════════════
