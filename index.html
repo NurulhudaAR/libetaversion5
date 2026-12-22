@@ -2,14 +2,18 @@
 <html lang="ms">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="LI KKKT" />
+<meta name="theme-color" content="#0f172a" />
 <title>Dashboard Pemantauan LI – Kolej Komuniti Kuala Terengganu</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-  body { font-family: 'Plus+Jakarta+Sans', 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+  body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom); }
   .badge-selesai  { background:#dcfce7; color:#166534; border:1px solid #86efac; }
   .badge-belum    { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
   .badge-proses   { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
@@ -18,9 +22,9 @@
   .tab-inactive:hover { background-color:rgba(255,255,255,0.2); }
   .kpi-card       { transition:box-shadow .15s; }
   .kpi-card:hover { box-shadow:0 4px 20px rgba(0,0,0,.12); }
-  tr:hover td     { background:#f8fafc; }
+  @media (hover: hover) { tr:hover td { background:#f8fafc; } }
   .search-hl      { background:#fef08a; }
-  #scrollTop      { display:none; position:fixed; bottom:24px; right:24px; z-index:50; }
+  #scrollTop      { display:none; position:fixed; bottom:calc(20px + env(safe-area-inset-bottom)); right:calc(20px + env(safe-area-inset-right)); z-index:50; }
   ::-webkit-scrollbar { width:6px; height:6px; }
   ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:4px; }
   .notice-urgent  { border-left:4px solid #ef4444; }
@@ -28,14 +32,20 @@
   .notice-info    { border-left:4px solid #3b82f6; }
   @media print { header nav, #adminNoticeForm, #scrollTop, .no-print { display:none!important; } body { background:#fff!important; } }
   /* ── PIN gate ── */
-  #pinGate { display:none; position:fixed; inset:0; z-index:300; background:rgba(15,23,42,.7); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:1rem; }
+  #pinGate { display:none; position:fixed; inset:0; z-index:300; background:rgba(15,23,42,.7); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:1rem; padding-bottom:max(1rem, env(safe-area-inset-bottom)); }
   #pinGate.open { display:flex; }
   /* ── Edit modal ── */
-  #editModal { display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:1rem; }
+  #editModal { display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:0.75rem; padding-bottom:max(0.75rem, env(safe-area-inset-bottom)); }
   #editModal.open { display:flex; }
-  #editModal .modal-box { background:#fff; border-radius:1.25rem; width:100%; max-width:640px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.25); }
-  .toggle-row label { cursor:pointer; user-select:none; }
-  .toggle-row input[type=checkbox] { accent-color:#16a34a; width:1rem; height:1rem; }
+  #editModal .modal-box { background:#fff; border-radius:1.25rem; width:100%; max-width:640px; max-height:90vh; max-height:90dvh; overflow-y:auto; -webkit-overflow-scrolling:touch; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .toggle-row label { cursor:pointer; user-select:none; -webkit-user-select:none; }
+  .toggle-row input[type=checkbox] { accent-color:#16a34a; width:1.15rem; height:1.15rem; flex-shrink:0; }
+  /* ── Safari iOS: elak auto-zoom bila fokus input (<16px) & besarkan tap target ── */
+  @media (max-width: 767px) {
+    input, select, textarea { font-size: 16px !important; }
+    header nav button { min-height: 44px; }
+    .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+  }
 </style>
 </head>
 <body class="text-slate-800">
@@ -43,41 +53,41 @@
 <!-- ══════════════════════════════════════════════════════════
      HEADER RASMI KKKT
      ══════════════════════════════════════════════════════════ -->
-<header class="bg-gradient-to-r from-slate-950 via-blue-950 to-blue-900 text-white shadow-lg border-b-4 border-amber-400">
-  <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
-    <div class="flex items-center gap-4">
+<header class="bg-gradient-to-r from-slate-950 via-blue-950 to-blue-900 text-white shadow-lg border-b-4 border-amber-400" style="padding-top: env(safe-area-inset-top)">
+  <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3.5 sm:py-4 flex flex-col lg:flex-row items-center justify-between gap-3 sm:gap-4">
+    <div class="flex items-center gap-3 sm:gap-4 w-full lg:w-auto">
       <!-- Slot Logo KKKT -->
-      <div class="relative group bg-white p-2 rounded-xl shadow-md flex items-center justify-center w-20 h-20 shrink-0">
+      <div class="relative group bg-white p-1.5 sm:p-2 rounded-xl shadow-md flex items-center justify-center w-14 h-14 sm:w-20 sm:h-20 shrink-0">
         <img id="kkktLogo"
              src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Coat_of_arms_of_Malaysia.svg/200px-Coat_of_arms_of_Malaysia.svg.png"
-             alt="Logo KKKT" class="max-h-16 max-w-16 object-contain" onerror="this.style.display='none'" />
+             alt="Logo KKKT" class="max-h-11 max-w-11 sm:max-h-16 sm:max-w-16 object-contain" onerror="this.style.display='none'" />
         <label for="logoUpload" title="Tukar Logo Rasmi KKKT"
-               class="absolute inset-0 bg-black/70 text-white text-[10px] font-bold rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition text-center p-1">
+               class="absolute inset-0 bg-black/70 text-white text-[9px] sm:text-[10px] font-bold rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition text-center p-1">
           Muat Naik Logo
         </label>
         <input type="file" id="logoUpload" accept="image/*" class="hidden" onchange="changeLogo(event)" />
       </div>
-      <div>
-        <span class="inline-block bg-amber-400 text-slate-950 text-[11px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider mb-1">
+      <div class="min-w-0">
+        <span class="inline-block bg-amber-400 text-slate-950 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider mb-1">
           Sesi 2 2026 / 2027
         </span>
-        <h1 class="text-lg md:text-2xl font-extrabold tracking-tight leading-snug">
+        <h1 class="text-sm sm:text-lg md:text-2xl font-extrabold tracking-tight leading-snug">
           DASHBOARD PEMANTAUAN &amp; PEMAKLUMAN LATIHAN INDUSTRI
         </h1>
-        <p class="text-blue-200 text-xs md:text-sm font-medium">
+        <p class="text-blue-200 text-[11px] sm:text-xs md:text-sm font-medium leading-tight">
           Unit Perhubungan &amp; Latihan Industri (UPLI) • Kolej Komuniti Kuala Terengganu
         </p>
       </div>
     </div>
     <!-- Navigasi Peranan Pengguna -->
-    <nav class="flex flex-wrap items-center gap-2 bg-slate-900/60 p-1.5 rounded-2xl border border-white/10">
-      <button onclick="switchTab('pelajar')" id="tab-pelajar" class="tab-active text-xs px-3.5 py-2.5 rounded-xl transition">
+    <nav class="w-full lg:w-auto grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 bg-slate-900/60 p-1.5 rounded-2xl border border-white/10">
+      <button onclick="switchTab('pelajar')" id="tab-pelajar" class="tab-active text-xs px-3 py-2.5 rounded-xl transition text-center">
         🎓 Semakan Pelajar
       </button>
-      <button onclick="switchTab('pengurusan')" id="tab-pengurusan" class="tab-inactive text-xs px-3.5 py-2.5 rounded-xl transition">
+      <button onclick="switchTab('pengurusan')" id="tab-pengurusan" class="tab-inactive text-xs px-3 py-2.5 rounded-xl transition text-center">
         🔒 Pengurusan &amp; Ketua Program
       </button>
-      <button onclick="switchTab('admin')" id="tab-admin" class="tab-inactive text-xs px-3.5 py-2.5 rounded-xl transition">
+      <button onclick="switchTab('admin')" id="tab-admin" class="tab-inactive text-xs px-3 py-2.5 rounded-xl transition text-center">
         🔐 Pensyarah / PHLIP / PPIA
       </button>
     </nav>
@@ -290,8 +300,8 @@
       <p class="text-xs text-slate-500 mb-5">Masukkan No. Pendaftaran atau Nama Pelajar untuk menyemak status pemantauan anda.</p>
       <div class="flex gap-2 max-w-lg">
         <input type="text" id="pelajarSearch" placeholder="cth: T01SAU25F001 atau MUHAMMAD FARIS…"
-               class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" onkeydown="if(event.key==='Enter')cariPelajar()" />
-        <button onclick="cariPelajar()" class="bg-blue-900 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
+               class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" onkeydown="if(event.key==='Enter')cariPelajar()" />
+        <button onclick="cariPelajar()" class="shrink-0 bg-blue-900 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
           Cari
         </button>
       </div>
@@ -405,22 +415,22 @@
             <h3 class="text-sm font-extrabold text-slate-900">✏️ Kemaskini Status Pemantauan Pelajar</h3>
             <p class="text-xs text-slate-500 mt-0.5">Klik butang <strong>✏️ Edit</strong> pada mana-mana pelajar untuk kemaskini status pemantauan.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
             <input type="text" id="adminTableSearch" oninput="filterAdminTable()" placeholder="Cari nama / no. daftar…"
-                   class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-52 bg-slate-50" />
+                   class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-52 bg-slate-50" />
             <select id="adminTableProgram" onchange="filterAdminTable()"
-                    class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
+                    class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-auto bg-slate-50">
               <option value="">Semua Program</option>
             </select>
             <select id="adminTableStatus" onchange="filterAdminTable()"
-                    class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
+                    class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-auto bg-slate-50">
               <option value="">Semua Status</option>
               <option value="belum">❌ Belum</option>
               <option value="proses">⏳ Dalam Proses</option>
               <option value="selesai">✅ Selesai</option>
             </select>
-            <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">⬇ Eksport Backup</button>
-            <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl px-3.5 py-2 transition">🖨 Cetak</button>
+            <button onclick="exportExcel()" class="flex-1 sm:flex-none bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl px-3.5 py-2.5 sm:py-2 transition">⬇ Eksport Backup</button>
+            <button onclick="window.print()" class="flex-1 sm:flex-none bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl px-3.5 py-2.5 sm:py-2 transition">🖨 Cetak</button>
           </div>
         </div>
 
@@ -452,7 +462,10 @@
 
         <!-- LI Aktif admin table -->
         <div id="adminTableLi">
-          <div class="overflow-x-auto rounded-xl border border-slate-100">
+          <!-- Paparan kad telefon (< md) -->
+          <div id="adminCardsLi" class="md:hidden space-y-3"></div>
+          <!-- Paparan jadual desktop (>= md) -->
+          <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-100">
             <table class="w-full text-xs">
               <thead class="bg-blue-900 text-white sticky top-0">
                 <tr>
@@ -471,14 +484,17 @@
               </thead>
               <tbody id="adminTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
-            <p id="adminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
           </div>
-          <div id="adminTablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
+          <p id="adminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data. Sila muat naik fail Excel KKKT.</p>
+          <div id="adminTablePagination" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-4 text-xs text-slate-600"></div>
         </div>
 
         <!-- Pra-LI Sem3 admin table -->
         <div id="adminTableSem3" class="hidden">
-          <div class="overflow-x-auto rounded-xl border border-slate-100">
+          <!-- Paparan kad telefon (< md) -->
+          <div id="adminCardsSem3" class="md:hidden space-y-3"></div>
+          <!-- Paparan jadual desktop (>= md) -->
+          <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-100">
             <table class="w-full text-xs">
               <thead class="bg-indigo-800 text-white sticky top-0">
                 <tr>
@@ -494,9 +510,9 @@
               </thead>
               <tbody id="sem3AdminTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
-            <p id="sem3AdminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data Pra-LI Sem 3.</p>
           </div>
-          <div id="sem3AdminTablePagination" class="flex items-center justify-between mt-4 text-xs text-slate-600"></div>
+          <p id="sem3AdminTableEmpty" class="text-center text-slate-400 py-8 text-sm">Tiada data Pra-LI Sem 3.</p>
+          <div id="sem3AdminTablePagination" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-4 text-xs text-slate-600"></div>
         </div>
       </div>
 
@@ -505,8 +521,8 @@
         <h3 class="text-sm font-extrabold text-slate-900 mb-3">🔍 Carian Pantas Pelajar</h3>
         <div class="flex gap-2 mb-4 max-w-lg">
           <input type="text" id="adminCariPelajar" placeholder="Cari nama / no. pendaftaran pelajar…"
-                 class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" onkeydown="if(event.key==='Enter')adminCari()" />
-          <button onclick="adminCari()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Cari</button>
+                 class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-slate-50" onkeydown="if(event.key==='Enter')adminCari()" />
+          <button onclick="adminCari()" class="shrink-0 bg-slate-700 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Cari</button>
         </div>
         <div id="adminEditPanel" class=""></div>
       </div>
@@ -561,17 +577,17 @@
 <div id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-box">
     <!-- Header -->
-    <div class="flex items-start justify-between px-5 pt-5 pb-4 border-b border-slate-100">
-      <div>
+    <div class="sticky top-0 z-10 bg-white rounded-t-[1.25rem] flex items-start justify-between px-4 sm:px-5 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b border-slate-100">
+      <div class="min-w-0">
         <h2 id="modalTitle" class="text-sm font-extrabold text-slate-900">✏️ Kemaskini Status Pemantauan</h2>
-        <p id="modalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        <p id="modalSubtitle" class="text-xs text-slate-500 mt-0.5 break-words"></p>
       </div>
-      <button onclick="closeEditModal()" class="text-slate-400 hover:text-red-600 text-xl leading-none font-bold transition ml-4">✕</button>
+      <button onclick="closeEditModal()" class="text-slate-400 hover:text-red-600 text-xl leading-none font-bold transition ml-4 p-1">✕</button>
     </div>
     <!-- Body -->
-    <div class="px-5 py-4 space-y-3" id="modalFields"></div>
+    <div class="px-4 sm:px-5 py-4 space-y-3" id="modalFields"></div>
     <!-- Footer -->
-    <div class="px-5 pb-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+    <div class="sticky bottom-0 z-10 bg-white rounded-b-[1.25rem] px-4 sm:px-5 py-3.5 sm:pb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-t border-slate-100">
       <span id="modalSaveMsg" class="text-xs text-emerald-700 font-semibold hidden">✅ Disimpan!</span>
       <div class="flex gap-2 ml-auto">
         <button onclick="closeEditModal()" class="border border-slate-300 text-slate-700 font-bold text-sm px-4 py-2 rounded-xl hover:bg-slate-50 transition">Batal</button>
@@ -1513,7 +1529,7 @@ function renderCharts(students) {
   chartNegeri = new Chart(document.getElementById('chartNegeri'), {
     type: 'doughnut',
     data: { labels: nLabels, datasets:[{ data:nData, backgroundColor: colors.slice(0,nLabels.length), borderWidth:2 }] },
-    options: { responsive:true, plugins:{ legend:{ position:'right', labels:{ font:{size:10}, boxWidth:12 } } } }
+    options: { responsive:true, plugins:{ legend:{ position: window.innerWidth < 640 ? 'bottom' : 'right', labels:{ font:{size:10}, boxWidth:12 } } } }
   });
 
   // --- Chart: Kategori ---
@@ -1650,12 +1666,14 @@ function renderAdminTable() {
 
 function renderAdminTablePage() {
   const tbody  = document.getElementById('adminTableBody');
+  const cards  = document.getElementById('adminCardsLi');
   const empty  = document.getElementById('adminTableEmpty');
   const pagDiv = document.getElementById('adminTablePagination');
   if (!tbody) return;
 
   if (!adminFilteredRows.length) {
     tbody.innerHTML = '';
+    if (cards) cards.innerHTML = '';
     empty.classList.remove('hidden');
     pagDiv.innerHTML = '';
     return;
@@ -1666,17 +1684,13 @@ function renderAdminTablePage() {
 
   tbody.innerHTML = slice.map((s, idx) => {
     const m = monitoringMap[s.noPend] || {};
-    const doneCount = ['kad','pantauPP','bukuLog','d1','d2'].filter(k => isDone(m[k])).length;
-    const pct = Math.round(doneCount / 5 * 100);
     const progShort = s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
     const campusTag = s.institusi && s.institusi.includes('CAW')
       ? `<br/><span class="text-[9px] text-indigo-600 font-semibold bg-indigo-50 px-1 rounded">${escapeHtml(s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. '))}</span>`
       : '';
     return `<tr class="border-b border-slate-100 hover:bg-blue-50/30">
       <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
-      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
-        ${escapeHtml(s.nama)}<br/><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(s.noPend)}</span>
-      </td>
+      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">${escapeHtml(s.nama)}</td>
       <td class="px-3 py-2 text-[11px] text-slate-500">${escapeHtml(s.noPend)}</td>
       <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[120px] leading-tight">${escapeHtml(progShort)}${campusTag}</td>
       <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[160px] leading-tight">${escapeHtml(s.namaSyarikat||'–')}</td>
@@ -1694,13 +1708,44 @@ function renderAdminTablePage() {
     </tr>`;
   }).join('');
 
+  if (cards) {
+    cards.innerHTML = slice.map((s, idx) => {
+      const m = monitoringMap[s.noPend] || {};
+      const progShort = s.program.replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
+      const campusTxt = s.institusi && s.institusi.includes('CAW')
+        ? ` • ${escapeHtml(s.institusi.replace('KOLEJ KOMUNITI KUALA TERENGGANU ','Caw. '))}`
+        : '';
+      return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-400 font-semibold">#${start+idx+1} • ${escapeHtml(s.noPend)}</p>
+            <p class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(s.nama)}</p>
+            <p class="text-[11px] text-slate-600">${escapeHtml(progShort)}${campusTxt}</p>
+            ${s.namaSyarikat ? `<p class="text-[11px] text-slate-500 mt-0.5 leading-snug">🏢 ${escapeHtml(s.namaSyarikat)}</p>` : ''}
+          </div>
+          <button data-edit-nopend="${escapeHtml(s.noPend)}" data-edit-nama="${escapeHtml(s.nama)}" data-edit-cohort="li"
+                  class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+            ✏️ Edit
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2 py-1.5"><span class="text-slate-600">Kad Lapor</span>${statusBadge(m.kad)}</div>
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2 py-1.5"><span class="text-slate-600">Pantau PP</span>${statusBadge(m.pantauPP)}</div>
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2 py-1.5"><span class="text-slate-600">Buku Log</span>${statusBadge(m.bukuLog)}</div>
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2 py-1.5"><span class="text-slate-600">D1</span>${statusBadge(m.d1)}</div>
+          <div class="col-span-2 flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2 py-1.5"><span class="text-slate-600">Borang D2</span>${statusBadge(m.d2)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
   const totalPages = Math.ceil(adminFilteredRows.length / ADMIN_PAGE_SIZE);
   pagDiv.innerHTML = `
     <span>Papar ${start+1}–${Math.min(start+ADMIN_PAGE_SIZE, adminFilteredRows.length)} daripada ${adminFilteredRows.length} pelajar</span>
     <div class="flex gap-1 flex-wrap">
-      <button onclick="goAdminPage(${adminCurrentPage-1})" ${adminCurrentPage===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
-      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goAdminPage(${i+1})" class="px-2.5 py-1 rounded-lg border ${adminCurrentPage===i+1?'border-blue-600 bg-blue-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
-      <button onclick="goAdminPage(${adminCurrentPage+1})" ${adminCurrentPage===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
+      <button onclick="goAdminPage(${adminCurrentPage-1})" ${adminCurrentPage===1?'disabled':''} class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
+      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goAdminPage(${i+1})" class="px-3 py-1.5 rounded-lg border ${adminCurrentPage===i+1?'border-blue-600 bg-blue-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
+      <button onclick="goAdminPage(${adminCurrentPage+1})" ${adminCurrentPage===totalPages?'disabled':''} class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
     </div>`;
 }
 
@@ -1709,7 +1754,7 @@ function goAdminPage(p) {
   if (p < 1 || p > totalPages) return;
   adminCurrentPage = p;
   renderAdminTablePage();
-  document.getElementById('adminTableBody').closest('.overflow-x-auto').scrollIntoView({behavior:'smooth', block:'nearest'});
+  document.getElementById('adminTableLi')?.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 /* ═══════════════════════════════════════════════
@@ -1723,12 +1768,14 @@ function renderSem3AdminTable() {
 
 function renderSem3AdminTablePage() {
   const tbody  = document.getElementById('sem3AdminTableBody');
+  const cards  = document.getElementById('adminCardsSem3');
   const empty  = document.getElementById('sem3AdminTableEmpty');
   const pagDiv = document.getElementById('sem3AdminTablePagination');
   if (!tbody) return;
 
   if (!sem3AdminFilteredRows.length) {
     tbody.innerHTML = '';
+    if (cards) cards.innerHTML = '';
     empty.classList.remove('hidden');
     pagDiv.innerHTML = '';
     return;
@@ -1742,9 +1789,7 @@ function renderSem3AdminTablePage() {
     const progShort = (s.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
     return `<tr class="border-b border-slate-100 hover:bg-indigo-50/30">
       <td class="px-3 py-2 text-slate-500">${start+idx+1}</td>
-      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">
-        ${escapeHtml(s.nama)}<br/><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(s.noPend)}</span>
-      </td>
+      <td class="px-3 py-2 font-semibold text-slate-900 max-w-[180px] leading-tight">${escapeHtml(s.nama)}</td>
       <td class="px-3 py-2 text-[11px] text-slate-500">${escapeHtml(s.noPend)}</td>
       <td class="px-3 py-2 text-[11px] text-slate-700 max-w-[140px] leading-tight">${escapeHtml(progShort)}</td>
       <td class="px-3 py-2 text-center">${statusBadge(m.taklimat1)}</td>
@@ -1759,13 +1804,38 @@ function renderSem3AdminTablePage() {
     </tr>`;
   }).join('');
 
+  if (cards) {
+    cards.innerHTML = slice.map((s, idx) => {
+      const m = sem3Map[s.noPend] || {};
+      const progShort = (s.program||'').replace('SIJIL TEKNOLOGI ','').replace('SIJIL ','');
+      return `<div class="bg-slate-50 border border-indigo-100 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-400 font-semibold">#${start+idx+1} • ${escapeHtml(s.noPend)}</p>
+            <p class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(s.nama)}</p>
+            <p class="text-[11px] text-slate-600">${escapeHtml(progShort)}</p>
+          </div>
+          <button data-edit-nopend="${escapeHtml(s.noPend)}" data-edit-nama="${escapeHtml(s.nama)}" data-edit-cohort="sem3"
+                  class="shrink-0 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+            ✏️ Edit
+          </button>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5 text-[11px]">
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2.5 py-1.5"><span class="text-slate-600">Taklimat LI 1</span>${statusBadge(m.taklimat1)}</div>
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2.5 py-1.5"><span class="text-slate-600">Taklimat LI 2</span>${statusBadge(m.taklimat2)}</div>
+          <div class="flex items-center justify-between bg-white border border-slate-100 rounded-lg px-2.5 py-1.5"><span class="text-slate-600">BJPLI</span>${statusBadge(m.bjpli)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
   const totalPages = Math.ceil(sem3AdminFilteredRows.length / SEM3_ADMIN_PAGE_SIZE);
   pagDiv.innerHTML = `
     <span>Papar ${start+1}–${Math.min(start+SEM3_ADMIN_PAGE_SIZE, sem3AdminFilteredRows.length)} daripada ${sem3AdminFilteredRows.length} pelajar Pra-LI</span>
     <div class="flex gap-1 flex-wrap">
-      <button onclick="goSem3AdminPage(${sem3AdminCurrentPage-1})" ${sem3AdminCurrentPage===1?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
-      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goSem3AdminPage(${i+1})" class="px-2.5 py-1 rounded-lg border ${sem3AdminCurrentPage===i+1?'border-indigo-600 bg-indigo-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
-      <button onclick="goSem3AdminPage(${sem3AdminCurrentPage+1})" ${sem3AdminCurrentPage===totalPages?'disabled':''} class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
+      <button onclick="goSem3AdminPage(${sem3AdminCurrentPage-1})" ${sem3AdminCurrentPage===1?'disabled':''} class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">‹</button>
+      ${Array.from({length:totalPages},(_,i)=>`<button onclick="goSem3AdminPage(${i+1})" class="px-3 py-1.5 rounded-lg border ${sem3AdminCurrentPage===i+1?'border-indigo-600 bg-indigo-600 text-white':'border-slate-300 text-slate-600 hover:bg-slate-100'}">${i+1}</button>`).join('')}
+      <button onclick="goSem3AdminPage(${sem3AdminCurrentPage+1})" ${sem3AdminCurrentPage===totalPages?'disabled':''} class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 disabled:opacity-40 hover:bg-slate-100">›</button>
     </div>`;
 }
 
@@ -1774,7 +1844,7 @@ function goSem3AdminPage(p) {
   if (p < 1 || p > totalPages) return;
   sem3AdminCurrentPage = p;
   renderSem3AdminTablePage();
-  document.getElementById('sem3AdminTableBody').closest('.overflow-x-auto').scrollIntoView({behavior:'smooth', block:'nearest'});
+  document.getElementById('adminTableSem3')?.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 /* ═══════════════════════════════════════════════
@@ -2067,30 +2137,32 @@ function openEditModal(noPend, nama, cohort = 'li') {
 
   document.getElementById('modalFields').innerHTML = fields.map(f => {
     if (f.type === 'text') {
-      return `<div class="toggle-row flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
-        <label class="text-xs font-bold text-slate-700 flex-1">${f.label}</label>
+      return `<div class="toggle-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 rounded-xl px-3.5 sm:px-4 py-3 border border-slate-200">
+        <label class="text-xs font-bold text-slate-700">${f.label}</label>
         <input type="text" id="mfld_${f.key}" value="${escapeHtml(m[f.key]||'')}"
                placeholder="Nama pemantau…"
-               class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs w-44 bg-white" />
+               class="border border-slate-300 rounded-lg px-3 py-2 text-xs w-full sm:w-52 bg-white" />
       </div>`;
     }
     // toggle type
     const checked = isDone(m[f.key]);
     // Try to extract a date value from the stored string
     const dateVal = extractDate(m[f.key]);
-    return `<div class="toggle-row flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
-      <label class="flex items-center gap-3 flex-1 cursor-pointer" for="mfld_${f.key}">
+    return `<div class="toggle-row flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl px-3.5 sm:px-4 py-3 border border-slate-200">
+      <label class="flex items-center gap-3 flex-1 min-w-[160px] cursor-pointer" for="mfld_${f.key}">
         <input type="checkbox" id="mfld_${f.key}" ${checked?'checked':''} onchange="onToggleChange('${f.key}')" />
         <span class="text-xs font-bold text-slate-700">${f.label}</span>
       </label>
-      <div id="mfld_${f.key}_dateWrap" class="${checked?'':'hidden'} flex items-center gap-1.5">
-        <span class="text-[10px] text-slate-500">Tarikh:</span>
-        <input type="date" id="mfld_${f.key}_date" value="${dateVal}"
-               class="border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white" />
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+        <div id="mfld_${f.key}_dateWrap" class="${checked?'':'hidden'} flex items-center gap-1.5">
+          <span class="text-[10px] text-slate-500">Tarikh:</span>
+          <input type="date" id="mfld_${f.key}_date" value="${dateVal}"
+                 class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white" />
+        </div>
+        <span id="mfld_${f.key}_status" class="${checked?'badge-selesai':'badge-belum'} text-[10px] px-2 py-0.5 rounded-full font-semibold ml-auto sm:ml-1">
+          ${checked?'✓ Selesai':'Belum'}
+        </span>
       </div>
-      <span id="mfld_${f.key}_status" class="${checked?'badge-selesai':'badge-belum'} text-[10px] px-2 py-0.5 rounded-full font-semibold ml-2">
-        ${checked?'✓ Selesai':'Belum'}
-      </span>
     </div>`;
   }).join('');
 
@@ -2105,7 +2177,7 @@ function onToggleChange(key) {
   const checked = cb.checked;
   wrap.classList.toggle('hidden', !checked);
   status.textContent   = checked ? '✓ Selesai' : 'Belum';
-  status.className     = (checked ? 'badge-selesai' : 'badge-belum') + ' text-[10px] px-2 py-0.5 rounded-full font-semibold ml-2';
+  status.className     = (checked ? 'badge-selesai' : 'badge-belum') + ' text-[10px] px-2 py-0.5 rounded-full font-semibold ml-auto sm:ml-1';
   // If just checked, default date to today
   if (checked) {
     const dateEl = document.getElementById(`mfld_${key}_date`);
